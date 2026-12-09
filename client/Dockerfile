@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY . .
 # Vite bakes VITE_* values into the bundle at build time.
 # VITE_API_URL stays empty: the browser calls /api on the same host and nginx proxies it.
-ARG VITE_FEATURED="agripredict,commercial-product-website,gittool-c,car-dealership-network,user-group-script,network-monitor-python"
+ARG VITE_FEATURED="homelab-cluster,mc-butter,apron-website,handboot,agripredict,fairpath"
 ENV VITE_FEATURED=$VITE_FEATURED
 RUN npm run build
 
