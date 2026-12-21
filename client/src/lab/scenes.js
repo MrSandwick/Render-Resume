@@ -24,7 +24,6 @@ export const PROFILE = {
 	],
 	facts: [
 		['Study', 'B.S. CS & Information Systems'],
-		['Now', 'Homelab K8s, MC Butter'],
 		['Build', 'React, Angular, TypeScript, Python, Kotlin'],
 		['Ops', 'Kubernetes, Argo CD, Docker, GitHub Actions'],
 	],
