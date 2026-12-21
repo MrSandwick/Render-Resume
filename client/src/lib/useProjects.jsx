@@ -14,9 +14,25 @@ export function useProjects(params = {}) {
 		setLoading(true)
 		setError(null)
 
+		// Local dev usually has no API/Mongo running. There, fall back to the exported projects (a copy of
+		// server/db/projects.json). import.meta.env.DEV is false in production builds, so this never ships.
+		const devFallback = async () => {
+			if (!import.meta.env.DEV) return null
+			const m = await import('../db/projects.dev.json')
+			return m.default
+		}
+
 		getProjects(params, { signal: ac.signal })
-			.then((d) => setData(Array.isArray(d) ? d : []))
-			.catch((e) => { if (e.name !== 'AbortError') setError(e) })
+			.then(async (d) => {
+				const list = Array.isArray(d) ? d : []
+				setData(list.length ? list : (await devFallback()) ?? list)
+			})
+			.catch(async (e) => {
+				if (e.name === 'AbortError') return
+				const fb = await devFallback()
+				if (fb && !ac.signal.aborted) setData(fb)
+				else setError(e)
+			})
 			.finally(() => setLoading(false))
 
 		return () => ac.abort()
