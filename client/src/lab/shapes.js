@@ -1,0 +1,136 @@
+// Shape targets and per-scene physics presets for the particle system.
+export const COUNT = 12000
+const WORLD_H = 6 // world units spanned by the mark's height
+
+function sampleText(text, count) {
+	const W = 900, H = 450
+	const c = document.createElement('canvas')
+	c.width = W; c.height = H
+	const g = c.getContext('2d')
+	g.fillStyle = '#000'
+	g.fillRect(0, 0, W, H)
+	g.fillStyle = '#fff'
+	g.textAlign = 'center'
+	g.textBaseline = 'middle'
+	g.font = '900 380px "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif'
+	g.fillText(text, W / 2, H / 2 + 20)
+	g.strokeStyle = '#fff'
+	g.lineJoin = 'round'
+	g.lineWidth = 8
+	g.strokeText(text, W / 2, H / 2 + 20)
+	const data = g.getImageData(0, 0, W, H).data
+	const px = []
+	for (let y = 0; y < H; y += 2) {
+		for (let x = 0; x < W; x += 2) {
+			if (data[(y * W + x) * 4] > 128) px.push([x, y])
+		}
+	}
+	const out = new Float32Array(count * 3)
+	const s = WORLD_H / H
+	for (let i = 0; i < count; i++) {
+		const [x, y] = px[Math.floor(Math.random() * px.length)]
+		out[i * 3] = (x - W / 2 + Math.random() * 2) * s
+		out[i * 3 + 1] = -(y - H / 2 + Math.random() * 2) * s
+		out[i * 3 + 2] = (Math.random() - 0.5) * 0.5
+	}
+	return out
+}
+
+function sphereAt(out, k, cx, cy, cz, r) {
+	const u = Math.random() * 2 - 1
+	const t = Math.random() * Math.PI * 2
+	const s = Math.sqrt(1 - u * u)
+	const rr = r * (0.85 + Math.random() * 0.3)
+	out[k] = cx + rr * s * Math.cos(t)
+	out[k + 1] = cy + rr * u
+	out[k + 2] = cz + rr * s * Math.sin(t)
+}
+
+const sampleSphere = (count, r = 2.4) => {
+	const out = new Float32Array(count * 3)
+	for (let i = 0; i < count; i++) sphereAt(out, i * 3, 0, 0, 0, r)
+	return out
+}
+
+const sampleRing = (count, r = 2.6) => {
+	const out = new Float32Array(count * 3)
+	for (let i = 0; i < count; i++) {
+		const t = Math.random() * Math.PI * 2
+		const rr = r + (Math.random() - 0.5) * 0.5
+		out[i * 3] = Math.cos(t) * rr
+		out[i * 3 + 1] = Math.sin(t) * rr
+		out[i * 3 + 2] = (Math.random() - 0.5) * 0.6
+	}
+	return out
+}
+
+// loose, wide, slightly flattened gaussian volume
+const sampleCloud = (count) => {
+	const out = new Float32Array(count * 3)
+	const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
+	for (let i = 0; i < count; i++) {
+		out[i * 3] = g() * 5
+		out[i * 3 + 1] = g() * 3
+		out[i * 3 + 2] = g() * 3
+	}
+	return out
+}
+
+// five small spheres on an arc: one per skill category
+const sampleClusters = (count) => {
+	const out = new Float32Array(count * 3)
+	const n = 5
+	for (let i = 0; i < count; i++) {
+		const c = i % n
+		const a = (c / (n - 1) - 0.5) * 2.2
+		sphereAt(out, i * 3, Math.sin(a) * 3.4, Math.cos(a) * 0.9 - 0.4, -Math.cos(a) * 1.2, 0.85)
+	}
+	return out
+}
+
+// three distinct forms side by side: sphere, ring, box shell (one per project)
+const sampleForms = (count) => {
+	const out = new Float32Array(count * 3)
+	for (let i = 0; i < count; i++) {
+		const k = i * 3
+		const f = i % 3
+		const cx = (f - 1) * 3.2
+		if (f === 0) sphereAt(out, k, cx, 0, 0, 1.1)
+		else if (f === 1) {
+			const t = Math.random() * Math.PI * 2
+			const rr = 1.2 + (Math.random() - 0.5) * 0.25
+			out[k] = cx + Math.cos(t) * rr
+			out[k + 1] = Math.sin(t) * rr
+			out[k + 2] = (Math.random() - 0.5) * 0.4
+		} else {
+			const face = Math.floor(Math.random() * 6)
+			const u = (Math.random() - 0.5) * 2, v = (Math.random() - 0.5) * 2, s = face % 2 ? 1 : -1
+			const p = [u, v, s]
+			const ax = Math.floor(face / 2)
+			out[k] = cx + p[ax % 3] * 1
+			out[k + 1] = p[(ax + 1) % 3] * 1
+			out[k + 2] = p[(ax + 2) % 3] * 1
+		}
+	}
+	return out
+}
+
+export function buildShapes() {
+	return {
+		mark: sampleText('tB', COUNT),
+		sphere: sampleSphere(COUNT),
+		ring: sampleRing(COUNT),
+		cloud: sampleCloud(COUNT),
+		clusters: sampleClusters(COUNT),
+		forms: sampleForms(COUNT),
+	}
+}
+
+// Physics presets per scene. Interpolated while scrolling between scenes.
+export const PRESETS = {
+	calm:   { stiffness: 14, damping: 5,   radius: 1.3, push: 140, drift: 0.02, offsetX: 0, offsetY: 0.4, scale: 0.95, spin: 0.12 },
+	loose:  { stiffness: 1.6, damping: 1.4, radius: 1.8, push: 90,  drift: 0.35, offsetX: 0, offsetY: 0.8, scale: 0.9, spin: 0.25 },
+	tight:  { stiffness: 22, damping: 6.5, radius: 1.1, push: 160, drift: 0.03, offsetX: 0, offsetY: 0.9, scale: 0.68, spin: 0.2 },
+	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 0, offsetY: 0.8, scale: 0.8, spin: 0.08 },
+}
+
