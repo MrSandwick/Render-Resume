@@ -73,11 +73,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 			}
 		}
 		hot.set(fx.hot)
-		mat.current.size = fx.size
+		const vfit = Math.min(1, viewport.width / (viewport.width < viewport.height ? 6.2 : 9)) // portrait gets a larger scene
+		mat.current.size = fx.size * vfit // dots shrink with the scene on narrow screens
 
-		const fit = Math.min(1, viewport.width / 9) * scale
+		const fit = vfit * scale
 		group.current.scale.setScalar(fit)
-		group.current.position.x = viewport.width > viewport.height ? offsetX * Math.min(1, viewport.width / 9) : 0 // no sideways offset in portrait
+		group.current.position.x = viewport.width > viewport.height ? offsetX * vfit : 0 // no sideways offset in portrait
 		group.current.position.y = (offsetY || 0) + Math.sin(t * 0.8) * fx.bob
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
 		const rotY = fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)
