@@ -19,13 +19,14 @@ export const PROFILE = {
 	role: 'Full-stack developer',
 	status: 'Open to internships and collaborations.',
 	bio: [
-		'Senior at National Louis University, finishing a B.S. in Computer Science & Information Systems. Lately I have been building across the stack: a restaurant site in Angular and Three.js, a hand-gesture controller in PyTorch, and an Android app for career fairs.',
-		'Right now I am deep in infrastructure. I run a Kubernetes homelab with GitOps, which hosts this site, and I am building MC Butter, a web panel for running a Minecraft server on that cluster.',
+		'Senior at National Louis University, finishing a B.S. in Computer Science & Information Systems. I am a full-stack developer who likes owning a project end to end, from the interface to the infrastructure it runs on.',
+		'My work spans web and mobile apps, DevOps and cloud-native infrastructure, networking, and applied machine learning. I care about software that is precise under the hood and a pleasure to use.',
 	],
 	facts: [
 		['Study', 'B.S. CS & Information Systems'],
+		['Focus', 'Full-stack, DevOps, ML'],
 		['Build', 'React, Angular, TypeScript, Python, Kotlin'],
-		['Ops', 'Kubernetes, Argo CD, Docker, GitHub Actions'],
+		['Ops', 'Kubernetes, Docker, GitHub Actions'],
 	],
 }
 
