@@ -28,6 +28,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 	const mat = useRef()
 	const group = useRef()
 	const dot = useDotTexture()
+	const shade = useRef({ value: 0.7 })
 	const ptr = useRef({ x: 0, y: 0, vx: 0, vy: 0, init: false })
 	const baseKey = useRef('')
 	const baseCol = useMemo(() => new Float32Array(COUNT * 3), [])
@@ -41,6 +42,15 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 	}), [shapes])
 
 	useEffect(() => () => dot.dispose(), [dot])
+
+	// darken particles far from the camera so rotation reads as 3D
+	const patchShade = useMemo(() => (shader) => {
+		shader.uniforms.uShade = shade.current
+		shader.vertexShader = 'uniform float uShade;\n' + shader.vertexShader.replace(
+			'#include <project_vertex>',
+			'#include <project_vertex>\n#ifdef USE_COLOR\nvColor.rgb *= mix(1.0, clamp(1.15 + (mvPosition.z + 9.0) * 0.22, 0.25, 1.15), uShade);\n#endif',
+		)
+	}, [])
 
 	useFrame(({ pointer, clock }, dt) => {
 		dt = Math.min(dt, 1 / 30)
@@ -68,11 +78,15 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 		const fit = Math.min(1, viewport.width / 9) * scale
 		group.current.scale.setScalar(fit)
 		group.current.position.x = offsetX * Math.min(1, viewport.width / 9)
-		group.current.position.y = offsetY || 0
-		group.current.rotation.y = Math.sin(t * 0.3) * spin
+		group.current.position.y = (offsetY || 0) + Math.sin(t * 0.8) * fx.bob
+		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
+		const rotY = fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)
+		group.current.rotation.y = rotY
+		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin)
+		shade.current.value = fx.shade
 
 		// pointer position and smoothed velocity in group-local space
-		const px = (pointer.x * viewport.width) / 2 / fit - group.current.position.x / fit
+		const px = (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) * Math.cos(rotY)
 		const py = ((pointer.y * viewport.height) / 2 - group.current.position.y) / fit
 		const p = ptr.current
 		if (!p.init) { p.x = px; p.y = py; p.init = true }
@@ -174,7 +188,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 					<bufferAttribute attach="attributes-position" args={[positions, 3]} />
 					<bufferAttribute attach="attributes-color" args={[colors, 3]} />
 				</bufferGeometry>
-				<pointsMaterial ref={mat} size={0.06} map={dot} alphaTest={0.08} vertexColors sizeAttenuation transparent depthWrite={false} />
+				<pointsMaterial ref={mat} onBeforeCompile={patchShade} size={0.06} map={dot} alphaTest={0.08} vertexColors sizeAttenuation transparent depthWrite={false} />
 			</points>
 		</group>
 	)

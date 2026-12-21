@@ -2,6 +2,10 @@
 import { MODES } from './shapes.js'
 
 const SLIDERS = [
+	['sway', 0, 1.3, 'idle sway'],
+	['turn', 0, 1.5, 'idle turn'],
+	['bob', 0, 0.5, 'idle bob'],
+	['shade', 0, 1, 'depth shade'],
 	['size', 0.02, 0.15, 'particle size'],
 	['glow', 0, 3, 'glow gain'],
 	['glowDecay', 0.3, 6, 'glow fade'],

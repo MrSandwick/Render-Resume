@@ -31,7 +31,7 @@ function sampleText(text, count) {
 		const [x, y] = px[Math.floor(Math.random() * px.length)]
 		out[i * 3] = (x - W / 2 + Math.random() * 2) * s
 		out[i * 3 + 1] = -(y - H / 2 + Math.random() * 2) * s
-		out[i * 3 + 2] = (Math.random() - 0.5) * 0.5
+		out[i * 3 + 2] = (Math.random() - 0.5) * 1.4
 	}
 	return out
 }
@@ -59,7 +59,7 @@ const sampleRing = (count, r = 2.6) => {
 		const rr = r + (Math.random() - 0.5) * 0.5
 		out[i * 3] = Math.cos(t) * rr
 		out[i * 3 + 1] = Math.sin(t) * rr
-		out[i * 3 + 2] = (Math.random() - 0.5) * 0.6
+		out[i * 3 + 2] = (Math.random() - 0.5) * 1.0
 	}
 	return out
 }
@@ -147,6 +147,10 @@ export const FX_DEFAULT = {
 	waveAmp: 0.5,
 	waveFreq: 3,
 	floor: false,
+	sway: 0.5,
+	turn: 0,
+	bob: 0.12,
+	shade: 0.7,
 	base: '#e7edf7',
 	hot: '#9fd8ff',
 }
