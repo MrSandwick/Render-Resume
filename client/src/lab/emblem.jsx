@@ -9,15 +9,17 @@ import { initialsOf } from './crystal.js'
 const LAYERS = 16
 const DEPTH = 0.42 // world units front to back
 const H = 2.3 // plane height in world units (canvas height)
-const FRONT = new THREE.Color('#ffffff')
-const BACK = new THREE.Color('#7d8798')
+const FRONT = new THREE.Color('#e4ebf5')
+const BACK = new THREE.Color('#6c788b')
+const MAX_OPACITY = 0.82 // seen through ice, never fully crisp
 
-function makeTexture(text) {
+function makeTexture(text, blur = 0) {
 	const W = 512, CH = 320
 	const c = document.createElement('canvas')
 	c.width = W; c.height = CH
 	const g = c.getContext('2d')
 	g.fillStyle = '#fff'
+	if (blur) { g.filter = `blur(${blur}px)` }
 	g.textAlign = 'center'; g.textBaseline = 'middle'
 	g.font = '700 250px "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace'
 	g.fillText(text, W / 2, CH / 2 + 10)
@@ -30,6 +32,7 @@ function makeTexture(text) {
 function Emblem({ text, sceneIndex, idxRef, mixRef }) {
 	const group = useRef()
 	const tex = useMemo(() => makeTexture(text), [text])
+	const frostTex = useMemo(() => makeTexture(text, 18), [text])
 	const geo = useMemo(() => new THREE.PlaneGeometry(H * 1.6, H), [])
 	const mats = useMemo(() => Array.from({ length: LAYERS }, (_, i) => {
 		const k = i / (LAYERS - 1) // 0 back .. 1 front
@@ -38,8 +41,14 @@ function Emblem({ text, sceneIndex, idxRef, mixRef }) {
 			map: tex, color: col, transparent: true, alphaTest: 0.04, depthWrite: true, side: THREE.DoubleSide, opacity: 0,
 		})
 	}), [tex])
+	// a blurred, faint veil just in front of the letters: frost between the viewer and the emblem
+	const frost = useMemo(() => new THREE.MeshBasicMaterial({
+		map: frostTex, color: '#f2f6fb', transparent: true, depthWrite: false, opacity: 0,
+	}), [frostTex])
 
-	useEffect(() => () => { tex.dispose(); geo.dispose(); mats.forEach((m) => m.dispose()) }, [tex, geo, mats])
+	useEffect(() => () => {
+		tex.dispose(); frostTex.dispose(); geo.dispose(); frost.dispose(); mats.forEach((m) => m.dispose())
+	}, [tex, frostTex, geo, frost, mats])
 
 	useFrame(() => {
 		const i = idxRef.current, m = mixRef.current
@@ -48,15 +57,18 @@ function Emblem({ text, sceneIndex, idxRef, mixRef }) {
 		const t = Math.min(1, Math.max(0, (w - 0.55) / 0.4))
 		const o = t * t * (3 - 2 * t)
 		group.current.visible = o > 0.01
-		for (const mat of mats) mat.opacity = o
+		for (const mat of mats) mat.opacity = o * MAX_OPACITY
+		frost.opacity = o * 0.45
 		group.current.scale.setScalar(0.92 + 0.08 * o)
 	})
 
 	return (
 		<group ref={group}>
 			{mats.map((mat, i) => (
-				<mesh key={i} geometry={geo} material={mat} position={[0, 0, -DEPTH / 2 + (DEPTH * i) / (LAYERS - 1)]} renderOrder={1} />
+				// drawn before the particles (renderOrder -1) so the shard's front particles land over the letters
+				<mesh key={i} geometry={geo} material={mat} position={[0, 0, -DEPTH / 2 + (DEPTH * i) / (LAYERS - 1)]} renderOrder={-1} />
 			))}
+			<mesh geometry={geo} material={frost} position={[0, 0, DEPTH / 2 + 0.12]} scale={1.08} renderOrder={-1} />
 		</group>
 	)
 }
