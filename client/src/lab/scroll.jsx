@@ -26,6 +26,12 @@ const goTo = (i, behavior = 'smooth') => window.scrollTo({ top: i * window.inner
 const CSS = `
 @keyframes hazeA { from { transform: translate(-6%, -2%) scale(1) } to { transform: translate(8%, 4%) scale(1.12) } }
 @keyframes hazeB { from { transform: translate(5%, 3%) scale(1.08) } to { transform: translate(-8%, -3%) scale(0.96) } }
+/* scene text is time-based, never scrubbed by scroll: the current scene plays a full staggered reveal, the old one fades fast */
+.scene { opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s linear .28s; }
+.scene[data-live='true'] { opacity: 1; visibility: visible; transition: opacity .12s ease, visibility 0s; }
+@keyframes rv { from { opacity: 0; transform: translateY(28px); filter: blur(8px) } to { opacity: 1; transform: none; filter: blur(0) } }
+.scene[data-live='true'] .rv { animation: rv 1s cubic-bezier(.16,.84,.24,1) both; animation-delay: calc(160ms + var(--i, 0) * 100ms); }
+@media (prefers-reduced-motion: reduce) { .scene, .scene .rv { transition: none !important; animation: none !important } }
 /* pill buttons: lift, a colour wipe from below, arrow that slides out and back in */
 .btn-pill { position: relative; overflow: hidden; isolation: isolate; transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1); }
 .btn-pill::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--fill); transform: translateY(102%); border-radius: inherit; transition: transform .5s cubic-bezier(.7,0,.2,1); }
@@ -236,15 +242,13 @@ export default function ScrollLab() {
 				</div>
 			)}
 
-			{/* scene content: fades by distance to its scroll position; click-through so the canvas keeps the cursor */}
+			{/* scene content: the nearest scene is shown and reveals itself in full; click-through so the canvas keeps the cursor */}
 			<div className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-500" style={{ opacity: zoomed ? 0 : 1 }}>
 				{scenes.map((sc, i) => {
-					const o = Math.max(0, 1 - Math.abs(pos - i) * 2.2)
-					if (o <= 0) return null
-					const live = o > 0.5
+					const live = i === cur
 					return (
-						<section key={sc.id} id={sc.id} aria-label={sc.label} aria-hidden={!live} inert={!live}
-							className="absolute inset-0" style={{ opacity: o, transform: `translateY(${(1 - o) * 14}px)` }}>
+						<section key={sc.id} id={sc.id} aria-label={sc.label} aria-hidden={!live} inert={!live} data-live={live}
+							className="scene absolute inset-0">
 							<div className={`absolute inset-0 ${live ? '[&_:is(a,button,input,textarea,label)]:pointer-events-auto' : ''}`}>{panel(sc)}</div>
 						</section>
 					)

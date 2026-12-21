@@ -1,6 +1,6 @@
 // Scene content, editorial style: Fraunces headlines with an italic terracotta accent, Geist body text,
 // small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
-import { useEffect, useState } from 'react'
+import { createElement, useEffect, useState } from 'react'
 import { sendContact } from '../lib/api.js'
 import { CONTACTS } from '../db/contactData.js'
 import { PAL, PROFILE, RESET, SANS, SERIF, pad } from './scenes.js'
@@ -8,8 +8,13 @@ import { PAL, PROFILE, RESET, SANS, SERIF, pad } from './scenes.js'
 const serif = { fontFamily: SERIF, letterSpacing: '-0.028em', fontWeight: 400, color: PAL.ink }
 const Accent = ({ children }) => <em style={{ fontStyle: 'italic', color: PAL.accent }}>{children}</em>
 
-export const Label = ({ children, className = '' }) => (
-	<p className={`text-[12px] font-medium ${className}`} style={{ color: PAL.muted, letterSpacing: '0.01em' }}>{children}</p>
+// Reveal wrapper: plays a staggered rise-and-focus once when its scene becomes the current one (CSS in scroll.jsx).
+const Rv = ({ i = 0, as = 'div', className = '', style, ...rest }) => (
+	createElement(as, { className: `rv ${className}`, style: { ...style, '--i': i }, ...rest })
+)
+
+export const Label = ({ children, className = '', i = 0 }) => (
+	<p className={`rv text-[12px] font-medium ${className}`} style={{ color: PAL.muted, letterSpacing: '0.01em', '--i': i }}>{children}</p>
 )
 
 export function Pill({ children, onClick, tone = 'ink', type = 'button', disabled, arrow = true, className = '' }) {
@@ -37,15 +42,15 @@ const link = 'ulink'
 export function IntroPanel({ onWork }) {
 	return (
 		<div className="absolute inset-x-6 top-[13%] text-center md:top-[11%]">
-			<h1 className="text-[44px] leading-[1.02] md:text-[84px]" style={serif}>
+			<Rv as="h1" i={0} className="text-[44px] leading-[1.02] md:text-[84px]" style={serif}>
 				Baatyrbek <Accent>Turatov</Accent>
-			</h1>
-			<p className={`mx-auto mt-4 max-w-md ${body}`} style={{ color: PAL.muted }}>
+			</Rv>
+			<Rv as="p" i={2} className={`mx-auto mt-4 max-w-md ${body}`} style={{ color: PAL.muted }}>
 				Full-stack developer. Software where technical precision meets a bit of play. {PROFILE.status}
-			</p>
-			<div className="mt-6">
+			</Rv>
+			<Rv i={3} className="mt-6">
 				<Pill onClick={onWork}>See my work</Pill>
-			</div>
+			</Rv>
 		</div>
 	)
 }
@@ -55,20 +60,20 @@ export function AboutPanel() {
 		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
 			<Haze />
 			<Label>(01) — About</Label>
-			<h2 className="mt-3 text-[32px] leading-[1.06] md:text-[48px]" style={serif}>
+			<Rv as="h2" i={1} className="mt-3 text-[32px] leading-[1.06] md:text-[48px]" style={serif}>
 				Precise software, with <Accent>a bit of play.</Accent>
-			</h2>
+			</Rv>
 			<div className={`mt-5 space-y-3 ${body}`} style={{ color: PAL.muted }}>
-				{PROFILE.bio.map((p) => <p key={p}>{p}</p>)}
+				{PROFILE.bio.map((p, k) => <Rv as="p" i={2 + k} key={p}>{p}</Rv>)}
 			</div>
-			<dl className="mt-6 hidden md:block">
+			<Rv as="dl" i={4} className="mt-6 hidden md:block">
 				{PROFILE.facts.map(([k, v]) => (
 					<div key={k} className="flex justify-between gap-6 py-2 text-[13px]" style={{ borderTop: `1px solid ${PAL.line}` }}>
 						<dt style={{ color: PAL.muted }}>{k}</dt>
 						<dd style={{ color: PAL.ink }}>{v}</dd>
 					</div>
 				))}
-			</dl>
+			</Rv>
 		</div>
 	)
 }
@@ -81,20 +86,20 @@ export function ProjectHud({ project: p, n, total, onOpen }) {
 			<div className="absolute left-6 top-[11%] max-w-[18rem] md:left-[5%] md:top-auto md:bottom-[12%] md:max-w-[23rem]">
 				<Haze />
 				<Label>(02) — Selected work</Label>
-				<div className="mt-1 text-[56px] leading-none md:text-[150px]" style={{ ...serif, color: 'rgba(34,37,30,0.13)' }}>{pad(n + 1)}</div>
-				<h2 className="mt-2 text-[28px] leading-[1.05] md:-mt-2 md:text-[50px]" style={serif}>{p.title}</h2>
+				<Rv i={1} className="mt-1 text-[56px] leading-none md:text-[150px]" style={{ ...serif, color: 'rgba(34,37,30,0.13)' }}>{pad(n + 1)}</Rv>
+				<Rv as="h2" i={2} className="mt-2 text-[28px] leading-[1.05] md:-mt-2 md:text-[50px]" style={serif}>{p.title}</Rv>
 			</div>
 			{/* right: what it is, the stack, and the way in */}
 			<div className="absolute bottom-16 left-6 right-6 md:bottom-[12%] md:left-auto md:right-[5%] md:w-[19rem]">
 				<Haze />
-				<p className={`line-clamp-2 md:line-clamp-5 ${body}`} style={{ color: PAL.muted }}>{p.description}</p>
-				<p className="mt-3 hidden text-[13px] md:block" style={{ color: PAL.muted }}>
+				<Rv as="p" i={3} className={`line-clamp-2 md:line-clamp-5 ${body}`} style={{ color: PAL.muted }}>{p.description}</Rv>
+				<Rv as="p" i={4} className="mt-3 hidden text-[13px] md:block" style={{ color: PAL.muted }}>
 					{[year, ...(p.skills || []).slice(0, 4)].filter(Boolean).join(' · ')}
-				</p>
-				<div className="mt-5 flex items-center gap-4">
+				</Rv>
+				<Rv i={5} className="mt-5 flex items-center gap-4">
 					<Pill onClick={onOpen}>Open project</Pill>
 					<span className="text-[12px]" style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
-				</div>
+				</Rv>
 			</div>
 		</>
 	)
@@ -126,11 +131,11 @@ export function ContactPanel() {
 		<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[26rem] md:-translate-y-1/2">
 			<Haze />
 			<Label>(03) — Contact</Label>
-			<h2 className="mt-3 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>
+			<Rv as="h2" i={1} className="mt-3 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>
 				Say <Accent>hello.</Accent>
-			</h2>
-			<p className={`mt-3 ${body}`} style={{ color: PAL.muted }}>{PROFILE.status} Have an idea worth building? Write to me.</p>
-			<form onSubmit={submit} className="mt-5 space-y-3">
+			</Rv>
+			<Rv as="p" i={2} className={`mt-3 ${body}`} style={{ color: PAL.muted }}>{PROFILE.status} Have an idea worth building? Write to me.</Rv>
+			<Rv as="form" i={3} onSubmit={submit} className="mt-5 space-y-3">
 				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
 					<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
 				</label>
@@ -150,13 +155,13 @@ export function ContactPanel() {
 						{state === 'error' && err}
 					</span>
 				</div>
-			</form>
-			<p className="mt-5 flex gap-5 text-[13px]">
+			</Rv>
+			<Rv as="p" i={4} className="mt-5 flex gap-5 text-[13px]">
 				{CONTACTS.map((c) => (
 					<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
 						style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
 				))}
-			</p>
+			</Rv>
 		</div>
 	)
 }
