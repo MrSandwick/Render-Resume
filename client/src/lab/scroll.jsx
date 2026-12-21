@@ -136,8 +136,8 @@ export default function ScrollLab() {
 			const cur = Math.round(posRef.current)
 			if (Math.abs(posRef.current - cur) > 0.2 || sc[cur]?.type !== 'project') return false
 			const portrait = window.innerHeight > window.innerWidth
-			const hw = portrait ? window.innerWidth * 0.3 : window.innerHeight * 0.26
-			const hh = window.innerHeight * (portrait ? 0.22 : 0.36)
+			const hw = portrait ? window.innerWidth * 0.24 : window.innerHeight * 0.2
+			const hh = window.innerHeight * (portrait ? 0.17 : 0.29)
 			return Math.abs(x - window.innerWidth / 2) < hw && Math.abs(y - window.innerHeight * 0.5) < hh
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')

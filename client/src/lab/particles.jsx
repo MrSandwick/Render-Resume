@@ -22,7 +22,7 @@ function useDotTexture() {
 	}, [])
 }
 
-const ZOOM = 3.4 // how far the camera flies into the object on click
+const ZOOM = 4.6 // how far the camera flies into the object on click
 
 export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, focusRef, children }) {
 	const { viewport } = useThree()
