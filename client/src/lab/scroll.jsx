@@ -1,25 +1,22 @@
-// Spike: scroll-driven scene timeline. Scroll position picks the shape pair,
-// the morph amount and the physics preset; content fades in over the canvas.
+// Scroll page: one persistent canvas, scroll picks the shape pair, the morph amount and the physics
+// preset. Scene content (about, tech, projects, contact) fades in over the canvas; a hamburger menu jumps between scenes.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { Particles } from './particles.jsx'
 import { FxControls } from './fxpanel.jsx'
+import { SiteNav } from './nav.jsx'
+import { AboutPanel, ContactPanel, IntroPanel, ProjectsPanel, TechPanel } from './content.jsx'
 import { FX_DEFAULT, MODES, PRESETS, buildShapes } from './shapes.js'
-
-const SCENES = [
-	{ id: 'intro', shape: 'mark', preset: 'calm', title: 'Baatyrbek', body: 'Full-stack developer. Scroll to explore.' },
-	{ id: 'about', shape: 'cloud', preset: 'loose', title: 'About', body: 'A few lines about who I am and what I build.' },
-	{ id: 'tech', shape: 'clusters', preset: 'tight', title: 'Tech', body: 'Skills grouped by category, one cluster each.' },
-	{ id: 'projects', shape: 'forms', preset: 'tight', title: 'Projects', body: 'One form per project. Hover to disturb them.' },
-	{ id: 'contact', shape: 'ring', preset: 'settle', title: 'Contact', body: 'Say hello. The particles settle into a ring.' },
-]
+import { SCENES } from './scenes.js'
+import { useProjects } from '../lib/useProjects.jsx'
+import { useSkills } from '../lib/useSkills.jsx'
 
 const smooth = (a, b, x) => {
 	const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
 	return t * t * (3 - 2 * t)
 }
 const lerp = (a, b, t) => a + (b - a) * t
+const goTo = (i) => window.scrollTo({ top: i * window.innerHeight, behavior: 'smooth' })
 
 export default function ScrollLab() {
 	const shapes = useMemo(buildShapes, [])
@@ -31,6 +28,10 @@ export default function ScrollLab() {
 	const [showFx, setShowFx] = useState(false)
 	const fxRef = useRef(fx)
 	fxRef.current = fx
+	const skills = useSkills()
+	const projects = useProjects()
+	// the experimental effects panel is hidden unless the URL has ?fx
+	const devFx = useMemo(() => new URLSearchParams(window.location.search).has('fx'), [])
 
 	useEffect(() => {
 		const onScroll = () => {
@@ -58,6 +59,14 @@ export default function ScrollLab() {
 	const shapeA = () => SCENES[idxRef.current].shape
 	const shapeB = () => SCENES[Math.min(idxRef.current + 1, SCENES.length - 1)].shape
 
+	const panels = {
+		intro: <IntroPanel />,
+		about: <AboutPanel />,
+		tech: <TechPanel skills={skills} />,
+		projects: <ProjectsPanel projects={projects} />,
+		contact: <ContactPanel />,
+	}
+
 	return (
 		<>
 			<div className="fixed inset-0" style={{ background: 'linear-gradient(180deg,#6f7580 0%,#b4bac4 100%)' }}>
@@ -66,21 +75,25 @@ export default function ScrollLab() {
 				</Canvas>
 			</div>
 
-			<div className="fixed left-4 top-4 z-10 text-white/90 text-sm font-medium">
-				<Link to="/lab" style={{ color: '#fff' }}>← /lab</Link> · scroll scenes
-			</div>
+			<button onClick={() => goTo(0)} aria-label="Back to top"
+				className="fixed left-4 top-4 z-30 text-lg font-bold tracking-tight text-white md:left-8"
+				style={{ background: 'none', border: 'none', padding: '0.2em 0.4em' }}>
+				tB
+			</button>
 
-			{/* experimental effect controls (physics per scene stays scroll-driven) */}
-			<div className="fixed right-14 top-4 z-20 flex flex-col gap-2 text-white text-xs bg-black/30 backdrop-blur rounded-lg p-3 max-h-[70vh] overflow-y-auto">
-				<button onClick={() => setShowFx(!showFx)} style={{ padding: '0.2em 0.7em' }}>{showFx ? 'hide effects' : 'effects'}</button>
-				{showFx && <FxControls fx={fx} setFx={setFx} onMode={(m) => setFx((f) => ({ ...f, ...MODES[m].fx }))} />}
-			</div>
+			<SiteNav scenes={SCENES} active={Math.round(pos)} onGo={goTo} />
+
+			{devFx && (
+				<div className="fixed bottom-4 right-4 z-20 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-lg bg-black/30 p-3 text-xs text-white backdrop-blur">
+					<button onClick={() => setShowFx(!showFx)} style={{ padding: '0.2em 0.7em' }}>{showFx ? 'hide effects' : 'effects'}</button>
+					{showFx && <FxControls fx={fx} setFx={setFx} onMode={(m) => setFx((f) => ({ ...f, ...MODES[m].fx }))} />}
+				</div>
+			)}
 
 			{/* progress dots */}
-			<div className="fixed right-4 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-3">
+			<div className="fixed right-4 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-3 md:flex">
 				{SCENES.map((sc, i) => (
-					<button key={sc.id} aria-label={sc.title}
-						onClick={() => window.scrollTo({ top: i * window.innerHeight, behavior: 'smooth' })}
+					<button key={sc.id} aria-label={sc.label} onClick={() => goTo(i)}
 						style={{
 							width: 10, height: 10, padding: 0, borderRadius: 999, border: '1px solid #fff',
 							background: Math.abs(pos - i) < 0.5 ? '#fff' : 'transparent',
@@ -88,17 +101,17 @@ export default function ScrollLab() {
 				))}
 			</div>
 
-			{/* scene copy: fades by distance to its scroll position */}
-			<div className="fixed inset-0 z-10 pointer-events-none">
+			{/* scene content: fades by distance to its scroll position, only the visible one takes input */}
+			<div className="pointer-events-none fixed inset-0 z-10">
 				{SCENES.map((sc, i) => {
 					const o = Math.max(0, 1 - Math.abs(pos - i) * 2.2)
+					const live = o > 0.5
 					return (
-						<div key={sc.id}
-							className="absolute left-6 md:left-16 bottom-12 max-w-sm text-white"
-							style={{ opacity: o, transform: `translateY(${(1 - o) * 16}px)` }}>
-							<h2 className="text-4xl md:text-6xl font-bold tracking-tight">{sc.title}</h2>
-							<p className="mt-3 text-white/85">{sc.body}</p>
-						</div>
+						<section key={sc.id} id={sc.id} aria-label={sc.label} aria-hidden={!live} inert={!live}
+							className="absolute bottom-6 left-4 right-4 md:bottom-14 md:left-16 md:right-auto md:w-[30rem]"
+							style={{ opacity: o, transform: `translateY(${(1 - o) * 16}px)`, pointerEvents: live ? 'auto' : 'none' }}>
+							{panels[sc.id]}
+						</section>
 					)
 				})}
 			</div>
