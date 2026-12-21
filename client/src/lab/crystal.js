@@ -1,5 +1,5 @@
 // Per-project "ice shard": an irregular faceted block (intersection of jittered half-spaces) sampled as a
-// particle shell, with the project's initials suspended inside. Seeded by project id, so each shard is stable.
+// particle shell. Seeded by project id, so each shard is stable. The solid initials inside live in emblem.jsx.
 import { COUNT } from './shapes.js'
 
 const WORLD_H = 6
@@ -25,32 +25,7 @@ export function initialsOf(title = '') {
 	return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
 }
 
-function sampleInitials(text, count, rnd, height) {
-	const W = 512, H = 320
-	const c = document.createElement('canvas')
-	c.width = W; c.height = H
-	const g = c.getContext('2d')
-	g.fillStyle = '#000'; g.fillRect(0, 0, W, H)
-	g.fillStyle = '#fff'
-	g.textAlign = 'center'; g.textBaseline = 'middle'
-	g.font = '700 250px "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace'
-	g.fillText(text, W / 2, H / 2 + 10)
-	const d = g.getImageData(0, 0, W, H).data
-	const px = []
-	for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4] > 128) px.push(x, y)
-	const n = px.length / 2
-	const s = height / H
-	const out = new Float32Array(count * 3)
-	for (let i = 0; i < count; i++) {
-		const j = Math.floor(rnd() * n) * 2
-		out[i * 3] = (px[j] - W / 2 + rnd() * 2) * s
-		out[i * 3 + 1] = -(px[j + 1] - H / 2 + rnd() * 2) * s
-		out[i * 3 + 2] = (rnd() - 0.5) * 0.35
-	}
-	return out
-}
-
-export function sampleShard(seed, initials) {
+export function sampleShard(seed) {
 	const r = rng(hash(String(seed)))
 	const ax = 1.15 + r() * 0.45, ay = WORLD_H * 0.36 + r() * 0.4, az = 0.75 + r() * 0.3
 	const planes = []
@@ -71,8 +46,7 @@ export function sampleShard(seed, initials) {
 	}
 
 	const out = new Float32Array(COUNT * 3)
-	const nText = Math.floor(COUNT * 0.3)
-	const nShell = Math.floor((COUNT - nText) * 0.9)
+	const nShell = Math.floor(COUNT * 0.9)
 	const bx = ax * 1.3, by = ay * 1.3, bz = az * 1.3
 	let i = 0
 	const want = (shell) => {
@@ -89,8 +63,6 @@ export function sampleShard(seed, initials) {
 		}
 	}
 	for (let k = 0; k < nShell; k++) want(true)
-	while (i < COUNT - nText) want(false)
-	const txt = sampleInitials(initials, nText, r, ay * 1.05)
-	out.set(txt, i * 3)
+	while (i < COUNT) want(false)
 	return out
 }

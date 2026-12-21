@@ -8,7 +8,8 @@ import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
 import { AboutPanel, ContactPanel, IntroPanel, ProjectHud, ProjectPage } from './content.jsx'
 import { FX_DEFAULT, MODES, PRESETS, buildShapes } from './shapes.js'
-import { initialsOf, sampleShard } from './crystal.js'
+import { sampleShard } from './crystal.js'
+import { Emblems } from './emblem.jsx'
 import { GLOW, MONO, RESET, buildScenes, pad } from './scenes.js'
 import { useProjects } from '../lib/useProjects.jsx'
 
@@ -31,7 +32,7 @@ export default function ScrollLab() {
 	useMemo(() => {
 		for (const p of projects.data) {
 			const k = `proj-${p.id}`
-			if (!base[k]) base[k] = sampleShard(p.id, initialsOf(p.title))
+			if (!base[k]) base[k] = sampleShard(p.id)
 		}
 	}, [base, projects.data])
 	const scenes = useMemo(() => buildScenes(projects.data), [projects.data])
@@ -148,7 +149,9 @@ export default function ScrollLab() {
 						maskImage: 'radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%)',
 					}} />
 				<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-					<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} />
+					<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef}>
+						<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} />
+					</Particles>
 				</Canvas>
 				<div className="pointer-events-none absolute inset-0"
 					style={{ background: 'radial-gradient(ellipse 95% 85% at 50% 50%, rgba(0,0,0,0) 60%, rgba(30,34,44,0.28) 100%)' }} />

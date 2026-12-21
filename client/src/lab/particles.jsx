@@ -22,7 +22,7 @@ function useDotTexture() {
 	}, [])
 }
 
-export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) {
+export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, children }) {
 	const { viewport } = useThree()
 	const pts = useRef()
 	const mat = useRef()
@@ -191,6 +191,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 				</bufferGeometry>
 				<pointsMaterial ref={mat} onBeforeCompile={patchShade} size={0.06} map={dot} alphaTest={0.08} vertexColors sizeAttenuation transparent depthWrite={false} />
 			</points>
+			{children}
 		</group>
 	)
 }

@@ -1,0 +1,68 @@
+// Solid initials suspended inside each project shard. Drawn as a stack of letter layers (a cheap extrusion:
+// light front face, darker body) from a canvas texture, so no font files or CDN are needed. Rendered inside
+// the particle group, so it sways and scales with the shard; it fades in only while its shard is formed.
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { initialsOf } from './crystal.js'
+
+const LAYERS = 16
+const DEPTH = 0.42 // world units front to back
+const H = 2.3 // plane height in world units (canvas height)
+const FRONT = new THREE.Color('#ffffff')
+const BACK = new THREE.Color('#7d8798')
+
+function makeTexture(text) {
+	const W = 512, CH = 320
+	const c = document.createElement('canvas')
+	c.width = W; c.height = CH
+	const g = c.getContext('2d')
+	g.fillStyle = '#fff'
+	g.textAlign = 'center'; g.textBaseline = 'middle'
+	g.font = '700 250px "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace'
+	g.fillText(text, W / 2, CH / 2 + 10)
+	const t = new THREE.CanvasTexture(c)
+	t.colorSpace = THREE.SRGBColorSpace
+	t.anisotropy = 4
+	return t
+}
+
+function Emblem({ text, sceneIndex, idxRef, mixRef }) {
+	const group = useRef()
+	const tex = useMemo(() => makeTexture(text), [text])
+	const geo = useMemo(() => new THREE.PlaneGeometry(H * 1.6, H), [])
+	const mats = useMemo(() => Array.from({ length: LAYERS }, (_, i) => {
+		const k = i / (LAYERS - 1) // 0 back .. 1 front
+		const col = BACK.clone().lerp(FRONT, k * k)
+		return new THREE.MeshBasicMaterial({
+			map: tex, color: col, transparent: true, alphaTest: 0.04, depthWrite: true, side: THREE.DoubleSide, opacity: 0,
+		})
+	}), [tex])
+
+	useEffect(() => () => { tex.dispose(); geo.dispose(); mats.forEach((m) => m.dispose()) }, [tex, geo, mats])
+
+	useFrame(() => {
+		const i = idxRef.current, m = mixRef.current
+		const w = (sceneIndex === i ? 1 - m : 0) + (sceneIndex === i + 1 ? m : 0)
+		// appear late in the morph, once the shard is mostly formed
+		const t = Math.min(1, Math.max(0, (w - 0.55) / 0.4))
+		const o = t * t * (3 - 2 * t)
+		group.current.visible = o > 0.01
+		for (const mat of mats) mat.opacity = o
+		group.current.scale.setScalar(0.92 + 0.08 * o)
+	})
+
+	return (
+		<group ref={group}>
+			{mats.map((mat, i) => (
+				<mesh key={i} geometry={geo} material={mat} position={[0, 0, -DEPTH / 2 + (DEPTH * i) / (LAYERS - 1)]} renderOrder={1} />
+			))}
+		</group>
+	)
+}
+
+export function Emblems({ scenes, idxRef, mixRef }) {
+	return scenes.map((s, i) => s.type === 'project' && (
+		<Emblem key={s.id} text={initialsOf(s.project.title)} sceneIndex={i} idxRef={idxRef} mixRef={mixRef} />
+	))
+}
