@@ -24,7 +24,6 @@ export const PROFILE = {
 	],
 	facts: [
 		['Study', 'B.S. CS & Information Systems'],
-		['Focus', 'Full-stack, DevOps, ML'],
 		['Build', 'React, Angular, TypeScript, Python, Kotlin'],
 		['Ops', 'Kubernetes, Docker, GitHub Actions'],
 	],
