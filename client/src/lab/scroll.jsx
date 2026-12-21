@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Link } from 'react-router-dom'
 import { Particles } from './particles.jsx'
-import { PRESETS, buildShapes } from './shapes.js'
+import { FxControls } from './fxpanel.jsx'
+import { FX_DEFAULT, MODES, PRESETS, buildShapes } from './shapes.js'
 
 const SCENES = [
 	{ id: 'intro', shape: 'mark', preset: 'calm', title: 'Baatyrbek', body: 'Full-stack developer. Scroll to explore.' },
@@ -26,6 +27,10 @@ export default function ScrollLab() {
 	const idxRef = useRef(0)
 	const paramsRef = useRef({ ...PRESETS.calm })
 	const [pos, setPos] = useState(0) // scroll position in scene units, for the overlay
+	const [fx, setFx] = useState({ ...FX_DEFAULT })
+	const [showFx, setShowFx] = useState(false)
+	const fxRef = useRef(fx)
+	fxRef.current = fx
 
 	useEffect(() => {
 		const onScroll = () => {
@@ -55,14 +60,20 @@ export default function ScrollLab() {
 
 	return (
 		<>
-			<div className="fixed inset-0" style={{ background: 'linear-gradient(180deg,#7b8bb5 0%,#b9c3e3 100%)' }}>
+			<div className="fixed inset-0" style={{ background: 'linear-gradient(180deg,#6f7580 0%,#b4bac4 100%)' }}>
 				<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]}>
-					<Particles shapes={shapes} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} />
+					<Particles shapes={shapes} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} />
 				</Canvas>
 			</div>
 
 			<div className="fixed left-4 top-4 z-10 text-white/90 text-sm font-medium">
 				<Link to="/lab" style={{ color: '#fff' }}>← /lab</Link> · scroll scenes
+			</div>
+
+			{/* experimental effect controls (physics per scene stays scroll-driven) */}
+			<div className="fixed right-14 top-4 z-20 flex flex-col gap-2 text-white text-xs bg-black/30 backdrop-blur rounded-lg p-3 max-h-[70vh] overflow-y-auto">
+				<button onClick={() => setShowFx(!showFx)} style={{ padding: '0.2em 0.7em' }}>{showFx ? 'hide effects' : 'effects'}</button>
+				{showFx && <FxControls fx={fx} setFx={setFx} onMode={(m) => setFx((f) => ({ ...f, ...MODES[m].fx }))} />}
 			</div>
 
 			{/* progress dots */}

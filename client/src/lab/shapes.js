@@ -134,3 +134,46 @@ export const PRESETS = {
 	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 0, offsetY: 0.8, scale: 0.8, spin: 0.08 },
 }
 
+
+// ---- Effect modes: pointer interaction + look. `phys` overrides the physics sliders (lab page only). ----
+export const FX_DEFAULT = {
+	mode: 'igloo',
+	size: 0.07,
+	glow: 1.6,
+	glowDecay: 2.2,
+	drag: 1,
+	swirl: 1,
+	gravity: 0,
+	waveAmp: 0.5,
+	waveFreq: 3,
+	floor: false,
+	base: '#e7edf7',
+	hot: '#9fd8ff',
+}
+
+export const MODES = {
+	igloo: {
+		fx: { mode: 'igloo', drag: 1, glow: 1.6, glowDecay: 2.2, gravity: 0, floor: false, base: '#e7edf7', hot: '#9fd8ff', size: 0.07 },
+		phys: { stiffness: 10, damping: 4.5, radius: 1.5, push: 60, drift: 0.02 },
+	},
+	repel: {
+		fx: { mode: 'repel', glow: 0.4, gravity: 0, floor: false, base: '#ffffff', hot: '#dfe6ff', size: 0.075 },
+		phys: { stiffness: 14, damping: 5, radius: 1.3, push: 140, drift: 0.02 },
+	},
+	water: {
+		fx: { mode: 'water', waveAmp: 0.5, waveFreq: 3, glow: 0.7, glowDecay: 1.6, gravity: 0, floor: false, base: '#6fb0ff', hot: '#eaf7ff', size: 0.07 },
+		phys: { stiffness: 6, damping: 2.8, radius: 1.6, push: 14, drift: 0.12 },
+	},
+	magnet: {
+		fx: { mode: 'magnet', glow: 0.8, glowDecay: 2, gravity: 0, floor: false, base: '#f6d9ff', hot: '#ff8ad8', size: 0.07 },
+		phys: { stiffness: 8, damping: 3.5, radius: 2, push: 90, drift: 0.02 },
+	},
+	swirl: {
+		fx: { mode: 'swirl', swirl: 1.4, glow: 0.8, glowDecay: 2, gravity: 0, floor: false, base: '#d9ffe9', hot: '#6dffb0', size: 0.07 },
+		phys: { stiffness: 7, damping: 2.6, radius: 2.2, push: 80, drift: 0.02 },
+	},
+	sand: {
+		fx: { mode: 'sand', glow: 0.5, glowDecay: 1.5, gravity: 9, floor: true, base: '#f0dcb4', hot: '#fff3d1', size: 0.07 },
+		phys: { stiffness: 2.5, damping: 1.4, radius: 1.4, push: 70, drift: 0.01 },
+	},
+}

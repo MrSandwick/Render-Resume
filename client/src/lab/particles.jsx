@@ -1,78 +1,170 @@
-// Particle system: spring-to-target physics with pointer repulsion.
-import { useMemo, useRef } from 'react'
+// Particle system: spring-to-target physics with switchable pointer effects and glow.
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { COUNT } from './shapes.js'
 
-export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef }) {
+const MODE_ID = { repel: 0, igloo: 1, water: 2, magnet: 3, swirl: 4, sand: 5 }
+const FLOOR_Y = -3.2
+
+function useDotTexture() {
+	return useMemo(() => {
+		const c = document.createElement('canvas')
+		c.width = c.height = 64
+		const g = c.getContext('2d')
+		const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30)
+		grad.addColorStop(0, 'rgba(255,255,255,1)')
+		grad.addColorStop(0.55, 'rgba(255,255,255,0.9)')
+		grad.addColorStop(1, 'rgba(255,255,255,0)')
+		g.fillStyle = grad
+		g.fillRect(0, 0, 64, 64)
+		return new THREE.CanvasTexture(c)
+	}, [])
+}
+
+export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) {
 	const { viewport } = useThree()
 	const pts = useRef()
+	const mat = useRef()
 	const group = useRef()
-	const pointer = useRef(new THREE.Vector3())
+	const dot = useDotTexture()
+	const ptr = useRef({ x: 0, y: 0, vx: 0, vy: 0, init: false })
+	const baseKey = useRef('')
+	const baseCol = useMemo(() => new Float32Array(COUNT * 3), [])
+	const energy = useMemo(() => new Float32Array(COUNT), [])
+	const hot = useMemo(() => new THREE.Color(), [])
 
-	const { positions, velocities, colors } = useMemo(() => {
-		const p = new Float32Array(shapes.mark)
-		const col = new Float32Array(COUNT * 3)
-		const a = new THREE.Color('#ffffff'), b = new THREE.Color('#dfe6ff')
-		const tmp = new THREE.Color()
-		for (let i = 0; i < COUNT; i++) {
-			tmp.copy(a).lerp(b, Math.random())
-			col.set([tmp.r, tmp.g, tmp.b], i * 3)
-		}
-		return { positions: p, velocities: new Float32Array(COUNT * 3), colors: col }
-	}, [shapes])
+	const { positions, velocities, colors } = useMemo(() => ({
+		positions: new Float32Array(shapes.mark),
+		velocities: new Float32Array(COUNT * 3),
+		colors: new Float32Array(COUNT * 3),
+	}), [shapes])
 
-	useFrame(({ pointer: ptr, clock }, dt) => {
+	useEffect(() => () => dot.dispose(), [dot])
+
+	useFrame(({ pointer, clock }, dt) => {
 		dt = Math.min(dt, 1 / 30)
 		const t = clock.elapsedTime
 		const mix = mixRef.current
 		const A = shapes[typeof shapeA === 'function' ? shapeA() : shapeA]
 		const B = shapes[typeof shapeB === 'function' ? shapeB() : shapeB]
 		const { stiffness, damping, radius, push, drift, offsetX, offsetY, scale, spin } = paramsRef.current
+		const fx = fxRef.current
+		const mode = MODE_ID[fx.mode] ?? 0
 
-		// fit the mark to narrow screens
+		// per-particle base colour, rebuilt only when the colour setting changes
+		if (baseKey.current !== fx.base) {
+			baseKey.current = fx.base
+			const b = new THREE.Color(fx.base), tmp = new THREE.Color()
+			for (let i = 0; i < COUNT; i++) {
+				const l = 0.78 + Math.random() * 0.22
+				tmp.copy(b).multiplyScalar(l)
+				baseCol[i * 3] = tmp.r; baseCol[i * 3 + 1] = tmp.g; baseCol[i * 3 + 2] = tmp.b
+			}
+		}
+		hot.set(fx.hot)
+		mat.current.size = fx.size
+
 		const fit = Math.min(1, viewport.width / 9) * scale
 		group.current.scale.setScalar(fit)
 		group.current.position.x = offsetX * Math.min(1, viewport.width / 9)
 		group.current.position.y = offsetY || 0
 		group.current.rotation.y = Math.sin(t * 0.3) * spin
 
-		// pointer in group-local space (z=0 plane)
-		pointer.current.set(
-			(ptr.x * viewport.width) / 2 / fit - group.current.position.x / fit,
-			((ptr.y * viewport.height) / 2 - group.current.position.y) / fit,
-			0,
-		)
-		const px = pointer.current.x, py = pointer.current.y
+		// pointer position and smoothed velocity in group-local space
+		const px = (pointer.x * viewport.width) / 2 / fit - group.current.position.x / fit
+		const py = ((pointer.y * viewport.height) / 2 - group.current.position.y) / fit
+		const p = ptr.current
+		if (!p.init) { p.x = px; p.y = py; p.init = true }
+		const ivx = (px - p.x) / Math.max(dt, 1e-3), ivy = (py - p.y) / Math.max(dt, 1e-3)
+		const clampV = (v) => Math.max(-14, Math.min(14, v))
+		p.vx += (clampV(ivx) - p.vx) * 0.25
+		p.vy += (clampV(ivy) - p.vy) * 0.25
+		p.x = px; p.y = py
+		const pvx = p.vx, pvy = p.vy
+
 		const r2 = radius * radius
+		const decay = Math.exp(-fx.glowDecay * dt)
+		const damp = Math.exp(-damping * dt)
+		const hr = hot.r, hg = hot.g, hb = hot.b
+		const gain = fx.glow * 0.22
 
 		for (let i = 0; i < COUNT; i++) {
 			const k = i * 3
-			const tx = A[k] + (B[k] - A[k]) * mix
-			const ty = A[k + 1] + (B[k + 1] - A[k + 1]) * mix
+			let tx = A[k] + (B[k] - A[k]) * mix
+			let ty = A[k + 1] + (B[k + 1] - A[k + 1]) * mix
 			const tz = A[k + 2] + (B[k + 2] - A[k + 2]) * mix
 			let x = positions[k], y = positions[k + 1], z = positions[k + 2]
 			let vx = velocities[k], vy = velocities[k + 1], vz = velocities[k + 2]
+
+			const dx = x - px, dy = y - py
+			const d2 = dx * dx + dy * dy
+			const near = d2 < r2
+
+			// water: travelling ripple displaces the spring target, plus a slow ambient swell
+			if (mode === 2) {
+				const d = Math.sqrt(d2)
+				const env = Math.exp(-d * 0.55)
+				ty += Math.sin(d * fx.waveFreq - t * 4) * fx.waveAmp * env + Math.sin(tx * 0.9 + t * 1.3) * 0.05 * fx.waveAmp
+			}
+
 			vx += (tx + Math.sin(t * 0.5 + i * 1.3) * drift - x) * stiffness * dt
 			vy += (ty + Math.sin(t * 0.6 + i) * drift - y) * stiffness * dt
 			vz += (tz + Math.cos(t * 0.45 + i * 0.7) * drift - z) * stiffness * dt
-			const dx = x - px, dy = y - py
-			const d2 = dx * dx + dy * dy
-			if (d2 < r2) {
+
+			if (near) {
 				const d = Math.sqrt(d2) + 0.001
-				const f = (1 - d / radius) * push
-				vx += (dx / d) * f * dt
-				vy += (dy / d) * f * dt
-				vz += (Math.random() - 0.3) * f * 0.2 * dt
+				const f = 1 - d / radius
+				const nx = dx / d, ny = dy / d
+				switch (mode) {
+					case 1: // igloo: drag along the cursor's motion, light repel
+						vx += pvx * fx.drag * f * 12 * dt + nx * f * push * 0.25 * dt
+						vy += pvy * fx.drag * f * 12 * dt + ny * f * push * 0.25 * dt
+						vz += (Math.random() - 0.5) * f * push * 0.1 * dt
+						break
+					case 3: // magnet: pull toward the cursor, softened near the centre
+						{
+							const s = Math.min(1, d / 0.35)
+							vx -= nx * f * push * s * dt
+							vy -= ny * f * push * s * dt
+						}
+						break
+					case 4: // swirl: tangential flow around the cursor
+						vx += (-ny * fx.swirl * f * push - nx * f * push * 0.15) * dt
+						vy += (nx * fx.swirl * f * push - ny * f * push * 0.15) * dt
+						break
+					case 2: // water: gentle push on top of the ripple
+						vx += nx * f * push * dt
+						vy += ny * f * push * dt
+						break
+					default: // repel / sand
+						vx += nx * f * push * dt
+						vy += ny * f * push * dt
+						vz += (Math.random() - 0.3) * f * push * 0.2 * dt
+				}
 			}
-			const damp = Math.exp(-damping * dt)
+
+			if (fx.gravity) vy -= fx.gravity * dt * Math.min(1, energy[i] * 3)
+
 			vx *= damp; vy *= damp; vz *= damp
-			positions[k] = x + vx * dt
-			positions[k + 1] = y + vy * dt
-			positions[k + 2] = z + vz * dt
+			x += vx * dt; y += vy * dt; z += vz * dt
+			if (fx.floor && y < FLOOR_Y) { y = FLOOR_Y; vy *= -0.25; vx *= 0.9; vz *= 0.9 }
+			positions[k] = x; positions[k + 1] = y; positions[k + 2] = z
 			velocities[k] = vx; velocities[k + 1] = vy; velocities[k + 2] = vz
+
+			// glow: displaced/fast particles flash toward the hot colour, then cool off
+			const sp = Math.sqrt(vx * vx + vy * vy + vz * vz)
+			let e = energy[i] * decay
+			const te = Math.min(1, sp * gain)
+			if (te > e) e = te
+			energy[i] = e
+			colors[k] = baseCol[k] + (hr - baseCol[k]) * e
+			colors[k + 1] = baseCol[k + 1] + (hg - baseCol[k + 1]) * e
+			colors[k + 2] = baseCol[k + 2] + (hb - baseCol[k + 2]) * e
 		}
-		pts.current.geometry.attributes.position.needsUpdate = true
+		const g = pts.current.geometry.attributes
+		g.position.needsUpdate = true
+		g.color.needsUpdate = true
 	})
 
 	return (
@@ -82,7 +174,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef }) {
 					<bufferAttribute attach="attributes-position" args={[positions, 3]} />
 					<bufferAttribute attach="attributes-color" args={[colors, 3]} />
 				</bufferGeometry>
-				<pointsMaterial size={0.075} vertexColors sizeAttenuation transparent opacity={0.95} depthWrite={false} />
+				<pointsMaterial ref={mat} size={0.06} map={dot} alphaTest={0.08} vertexColors sizeAttenuation transparent depthWrite={false} />
 			</points>
 		</group>
 	)
