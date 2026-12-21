@@ -77,7 +77,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef }) 
 
 		const fit = Math.min(1, viewport.width / 9) * scale
 		group.current.scale.setScalar(fit)
-		group.current.position.x = offsetX * Math.min(1, viewport.width / 9)
+		group.current.position.x = viewport.width > viewport.height ? offsetX * Math.min(1, viewport.width / 9) : 0 // no sideways offset in portrait
 		group.current.position.y = (offsetY || 0) + Math.sin(t * 0.8) * fx.bob
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
 		const rotY = fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)

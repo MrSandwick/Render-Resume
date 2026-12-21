@@ -1,10 +1,10 @@
 // Scene timeline + static copy for the scroll page. Kept in .js so components stay fast-refresh friendly.
+// `word` is the huge faint backdrop word drawn behind the particles; `size` is its font size in vw.
 export const SCENES = [
-	{ id: 'intro', label: 'Home', shape: 'mark', preset: 'calm' },
-	{ id: 'about', label: 'About', shape: 'cloud', preset: 'loose' },
-	{ id: 'tech', label: 'Tech', shape: 'clusters', preset: 'tight' },
-	{ id: 'projects', label: 'Projects', shape: 'forms', preset: 'tight' },
-	{ id: 'contact', label: 'Contact', shape: 'ring', preset: 'settle' },
+	{ id: 'intro', label: 'Home', shape: 'mark', preset: 'calm', word: '', size: 12.5 },
+	{ id: 'about', label: 'About', shape: 'cloud', preset: 'loose', word: 'ABOUT', size: 23 },
+	{ id: 'projects', label: 'Work', shape: 'forms', preset: 'tight', word: 'WORK', size: 26 },
+	{ id: 'contact', label: 'Contact', shape: 'ring', preset: 'settle', word: 'HELLO', size: 24 },
 ]
 
 export const PROFILE = {
@@ -12,14 +12,16 @@ export const PROFILE = {
 	role: 'Full-stack developer',
 	status: 'Open to internships and collaborations.',
 	bio: [
-		'Senior at National Louis University, working toward a B.S. in Computer Science & Information Systems. I like software that mixes technical precision with a bit of playful creativity.',
-		'My toolkit spans Java, Python, C/C++ and JavaScript, with React, Three.js and Node.js. I also explore data science and ML, and I am leveling up in DevOps and databases.',
-		'This site runs on my own homelab Kubernetes cluster.',
+		'Senior at National Louis University, studying Computer Science & Information Systems. I like building software where technical precision meets a bit of play.',
+		'React, Three.js, Node and MongoDB up front; Docker, Kubernetes and GitOps behind it. This site runs on my own homelab cluster.',
 	],
 	facts: [
-		'Senior, National Louis University',
-		'Focus: software, data, ML',
-		'DevOps: Docker, GitHub Actions, Kubernetes',
-		'Databases: MongoDB, MySQL',
+		['Study', 'B.S. CS & Information Systems'],
+		['Focus', 'Software, data, ML'],
+		['Ops', 'Docker, Kubernetes, GitHub Actions'],
+		['Data', 'MongoDB, MySQL'],
 	],
 }
+
+// inline style that strips the global button look so text buttons sit in the layout
+export const RESET = { background: 'none', border: 'none', borderRadius: 0, padding: 0, color: 'inherit', font: 'inherit' }

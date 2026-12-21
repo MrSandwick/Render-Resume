@@ -1,6 +1,8 @@
-// Hamburger menu: full-screen overlay with the scene list and social links.
+// Menu: a small text trigger plus a full-screen type-only overlay that sits on the scene.
 import { useEffect, useRef, useState } from 'react'
 import { CONTACTS } from '../db/contactData.js'
+import { Label } from './content.jsx'
+import { RESET } from './scenes.js'
 
 export function SiteNav({ scenes, active, onGo }) {
 	const [open, setOpen] = useState(false)
@@ -24,38 +26,34 @@ export function SiteNav({ scenes, active, onGo }) {
 	return (
 		<>
 			<button ref={btn} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu"
-				aria-label={open ? 'Close menu' : 'Open menu'}
-				className="fixed right-4 top-4 z-50 grid h-11 w-11 place-items-center rounded-full bg-black/30 backdrop-blur"
-				style={{ padding: 0, border: '1px solid rgba(255,255,255,0.35)' }}>
-				<span className="relative block h-3 w-5">
-					<span className="absolute left-0 right-0 h-px bg-white transition-all"
-						style={{ top: open ? 6 : 0, transform: open ? 'rotate(45deg)' : 'none' }} />
-					<span className="absolute left-0 right-0 top-1.5 h-px bg-white transition-opacity" style={{ opacity: open ? 0 : 1 }} />
-					<span className="absolute left-0 right-0 h-px bg-white transition-all"
-						style={{ top: open ? 6 : 12, transform: open ? 'rotate(-45deg)' : 'none' }} />
+				className="fixed right-6 top-6 z-50 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-white md:right-14"
+				style={{ ...RESET, cursor: 'pointer' }}>
+				<span>{open ? 'Close' : 'Menu'}</span>
+				<span className="relative block h-2 w-6">
+					<span className="absolute left-0 right-0 h-px bg-white transition-all" style={{ top: open ? 4 : 0, transform: open ? 'rotate(20deg)' : 'none' }} />
+					<span className="absolute left-0 right-0 h-px bg-white transition-all" style={{ top: open ? 4 : 8, transform: open ? 'rotate(-20deg)' : 'none' }} />
 				</span>
 			</button>
 
 			<nav id="site-menu" aria-label="Main" inert={!open}
-				className="fixed inset-0 z-40 flex flex-col justify-center bg-[#4d5360]/80 px-8 backdrop-blur-xl transition-opacity duration-300 md:px-20"
+				className="fixed inset-0 z-40 flex flex-col justify-center bg-[#2c313c]/90 px-6 backdrop-blur-xl transition-opacity duration-500 md:px-14"
 				style={{ opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none' }}>
-				<ul className="space-y-1">
+				<ul className="max-w-3xl">
 					{scenes.map((s, i) => (
-						<li key={s.id}>
+						<li key={s.id} className="border-t border-white/20 last:border-b">
 							<button ref={i === 0 ? first : null} onClick={() => go(i)}
-								className="group flex items-baseline gap-4 text-left text-white"
-								style={{ padding: '0.1em 0', background: 'none', border: 'none', opacity: i === active ? 1 : 0.55 }}>
-								<span className="w-6 text-sm tabular-nums text-white/70">{String(i + 1).padStart(2, '0')}</span>
-								<span className="text-5xl font-bold tracking-tight transition-transform group-hover:translate-x-2 md:text-7xl">{s.label}</span>
+								className="group flex w-full items-baseline gap-6 py-4 text-left text-white transition-opacity"
+								style={{ ...RESET, cursor: 'pointer', opacity: i === active ? 1 : 0.5 }}>
+								<span className="font-mono text-[11px] tracking-[0.2em] text-white/60">{String(i + 1).padStart(2, '0')}</span>
+								<span className="text-4xl font-light tracking-tight transition-transform duration-300 group-hover:translate-x-3 md:text-6xl">{s.label}</span>
 							</button>
 						</li>
 					))}
 				</ul>
-				<div className="mt-10 flex gap-6 text-sm text-white/80">
+				<div className="mt-10 flex gap-8">
 					{CONTACTS.map((c) => (
-						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria}
-							className="underline decoration-white/40 underline-offset-4 hover:decoration-white" style={{ color: '#fff' }}>
-							{c.label}
+						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} style={{ color: '#fff' }}>
+							<Label className="text-white/80 hover:text-white">{c.label} ↗</Label>
 						</a>
 					))}
 				</div>
