@@ -59,11 +59,20 @@ export default function ScrollLab() {
 		return () => { document.documentElement.style.scrollbarWidth = '' }
 	}, [])
 
+	// Scroll drives a smoothed scene position: each frame it eases toward the native scroll position, so wheel
+	// steps, keyboard jumps and touch flicks all glide. The native scroll itself is untouched (no wheel hijack).
 	useEffect(() => {
-		const onScroll = () => {
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		let raf = 0, last = performance.now(), shown = -1
+		let s = window.scrollY / window.innerHeight
+		const tick = (now) => {
+			const dt = Math.min(0.05, (now - last) / 1000)
+			last = now
 			const sc = scenesRef.current
 			const max = sc.length - 1
-			const s = Math.min(max, Math.max(0, window.scrollY / window.innerHeight))
+			const target = Math.min(max, Math.max(0, window.scrollY / window.innerHeight))
+			s = reduce ? target : s + (target - s) * (1 - Math.exp(-dt * 6))
+			if (Math.abs(target - s) < 0.0004) s = target
 			const i = Math.min(max - 1, Math.floor(s))
 			const f = s - i
 			// hold each scene for the first 30% of its span, morph during 30-70%
@@ -73,16 +82,13 @@ export default function ScrollLab() {
 			posRef.current = s
 			const a = PRESETS[sc[i].preset], b = PRESETS[sc[i + 1].preset]
 			for (const k in a) paramsRef.current[k] = lerp(a[k], b[k], m)
-			setPos(s)
+			// re-render the overlay only when the position visibly changed
+			if (Math.abs(s - shown) > 0.001) { shown = s; setPos(s) }
+			raf = requestAnimationFrame(tick)
 		}
-		onScroll()
-		window.addEventListener('scroll', onScroll, { passive: true })
-		window.addEventListener('resize', onScroll)
-		return () => {
-			window.removeEventListener('scroll', onScroll)
-			window.removeEventListener('resize', onScroll)
-		}
-	}, [scenes])
+		raf = requestAnimationFrame(tick)
+		return () => cancelAnimationFrame(raf)
+	}, [])
 
 	// the shard under the cursor is a click target: pointer cursor on hover, click opens its page
 	useEffect(() => {
@@ -120,8 +126,16 @@ export default function ScrollLab() {
 	}), [projScenes])
 	const openAt = (n) => { goTo(projScenes[n].i, 'auto'); setOpenN(n) }
 
-	const shapeA = () => scenesRef.current[idxRef.current].shape
-	const shapeB = () => scenesRef.current[Math.min(idxRef.current + 1, scenesRef.current.length - 1)].shape
+	const shapeA = useCallback(() => scenesRef.current[idxRef.current].shape, [])
+	const shapeB = useCallback(() => scenesRef.current[Math.min(idxRef.current + 1, scenesRef.current.length - 1)].shape, [])
+
+	const canvas = useMemo(() => (
+		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
+			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef}>
+				<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} />
+			</Particles>
+		</Canvas>
+	), [base, scenes, shapeA, shapeB])
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]
@@ -148,11 +162,7 @@ export default function ScrollLab() {
 						WebkitMaskImage: 'radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%)',
 						maskImage: 'radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%)',
 					}} />
-				<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-					<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef}>
-						<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} />
-					</Particles>
-				</Canvas>
+				{canvas}
 				<div className="pointer-events-none absolute inset-0"
 					style={{ background: 'radial-gradient(ellipse 95% 85% at 50% 50%, rgba(0,0,0,0) 60%, rgba(30,34,44,0.28) 100%)' }} />
 			</div>
