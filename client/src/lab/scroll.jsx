@@ -129,7 +129,8 @@ export default function ScrollLab() {
 						<section key={sc.id} id={sc.id} aria-label={sc.label} aria-hidden={!live} inert={!live}
 							className="absolute inset-0"
 							style={{ opacity: o, transform: `translateY(${(1 - o) * 14}px)`, pointerEvents: 'none' }}>
-							<div className="absolute inset-0" style={{ pointerEvents: live ? 'auto' : 'none' }}>{panels[sc.id]}</div>
+							{/* click-through so the canvas keeps getting the cursor; only controls take input */}
+							<div className={`absolute inset-0 ${live ? '[&_:is(a,button,input,textarea,label)]:pointer-events-auto' : ''}`}>{panels[sc.id]}</div>
 						</section>
 					)
 				})}

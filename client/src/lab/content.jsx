@@ -52,7 +52,7 @@ export function ProjectsPanel({ projects }) {
 	const year = (p) => (p.date?.start || p.dateLabel || '').slice(0, 4)
 
 	return (
-		<div className="absolute bottom-16 left-6 right-6 max-h-[42vh] overflow-y-auto md:bottom-20 md:left-auto md:right-14 md:w-[28rem]" style={SHADOW}>
+		<div className="pointer-events-auto absolute bottom-16 left-6 right-6 max-h-[42vh] overflow-y-auto md:bottom-20 md:left-auto md:right-14 md:w-[28rem]" style={SHADOW}>
 			<Label className="mb-3">Selected work</Label>
 			{(loading || error || !data.length) && (
 				<p className="border-t border-white/25 py-3 text-sm font-light text-white/70">
