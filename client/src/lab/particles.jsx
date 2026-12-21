@@ -29,6 +29,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 	const group = useRef()
 	const dot = useDotTexture()
 	const shade = useRef({ value: 0.7 })
+	const fog = useRef({ value: new THREE.Color(0, 0, 0) })
+	const fogOn = useRef({ value: 0 })
 	const ptr = useRef({ x: 0, y: 0, vx: 0, vy: 0, init: false })
 	const baseKey = useRef('')
 	const baseCol = useMemo(() => new Float32Array(COUNT * 3), [])
@@ -46,9 +48,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 	// darken particles far from the camera so rotation reads as 3D
 	const patchShade = useMemo(() => (shader) => {
 		shader.uniforms.uShade = shade.current
-		shader.vertexShader = 'uniform float uShade;\n' + shader.vertexShader.replace(
+		shader.uniforms.uFog = fog.current
+		shader.uniforms.uFogOn = fogOn.current
+		// far particles either darken (default) or fade toward a fog colour (light backdrops)
+		shader.vertexShader = 'uniform float uShade;\nuniform vec3 uFog;\nuniform float uFogOn;\n' + shader.vertexShader.replace(
 			'#include <project_vertex>',
-			'#include <project_vertex>\n#ifdef USE_COLOR\nvColor.rgb *= mix(1.0, clamp(1.15 + (mvPosition.z + 9.0) * 0.22, 0.25, 1.15), uShade);\n#endif',
+			'#include <project_vertex>\n#ifdef USE_COLOR\nfloat fz = clamp(1.15 + (mvPosition.z + 9.0) * 0.22, 0.25, 1.15);\nvColor.rgb = uFogOn > 0.5 ? mix(vColor.rgb, uFog, clamp((1.0 - fz) * uShade * 1.3, 0.0, 0.85)) : vColor.rgb * mix(1.0, fz, uShade);\n#endif',
 		)
 	}, [])
 
@@ -85,6 +90,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 		group.current.rotation.y = rotY
 		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin)
 		shade.current.value = fx.shade
+		if (fx.fog) { fog.current.value.set(fx.fog); fogOn.current.value = 1 } else fogOn.current.value = 0
 
 		// pointer position and smoothed velocity in group-local space
 		const px = (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) * Math.cos(rotY)

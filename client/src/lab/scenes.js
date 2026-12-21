@@ -23,16 +23,17 @@ export const PROFILE = {
 		'React, Three.js, Node and MongoDB up front; Docker, Kubernetes and GitOps behind it. This site runs on my own homelab cluster.',
 	],
 	facts: [
-		['STUDY', 'B.S. CS & IS'],
-		['FOCUS', 'SOFTWARE, DATA, ML'],
-		['OPS', 'DOCKER, K8S, GH ACTIONS'],
-		['DATA', 'MONGODB, MYSQL'],
+		['Study', 'B.S. Computer Science & IS'],
+		['Focus', 'Software, data, ML'],
+		['Ops', 'Docker, Kubernetes, GitHub Actions'],
+		['Data', 'MongoDB, MySQL'],
 	],
 }
 
-// shared type styles: mono, bold, caps, soft glow so it reads on the foggy scene
-export const MONO = 'font-mono font-bold uppercase tracking-[0.05em]'
-export const GLOW = { textShadow: '0 0 14px rgba(255,255,255,0.35), 0 1px 10px rgba(40,44,56,0.35)' }
+// Palette and type, taken from theboringblog.ai: warm paper, ink, olive-grey, terracotta; Fraunces + Geist.
+export const PAL = { paper: '#faf8f2', ink: '#22251e', muted: '#4c5243', accent: '#b8431f', onAccent: '#fff2ef', line: 'rgba(34,37,30,0.14)' }
+export const SERIF = '"Fraunces Variable", Georgia, "Times New Roman", serif'
+export const SANS = '"Geist Variable", ui-sans-serif, system-ui, sans-serif'
 
 // inline style that strips the global button look so text buttons sit in the layout
 export const RESET = { background: 'none', border: 'none', borderRadius: 0, padding: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }

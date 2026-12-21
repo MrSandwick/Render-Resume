@@ -1,6 +1,9 @@
 // Scroll page: one persistent canvas; scroll picks the shape pair, the morph amount and the physics preset.
 // Scenes are intro, about, one ice-shard per project (click it to open the project page), and contact.
-// Set in a foggy, dotted-grid atmosphere with mono HUD annotations instead of UI chrome.
+// Warm paper and ink, Fraunces + Geist (self-hosted via @fontsource), particles drawn as ink with a terracotta glow.
+import '@fontsource-variable/fraunces/opsz.css'
+import '@fontsource-variable/fraunces/opsz-italic.css'
+import '@fontsource-variable/geist'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Particles } from './particles.jsx'
@@ -10,7 +13,7 @@ import { AboutPanel, ContactPanel, IntroPanel, ProjectHud, ProjectPage } from '.
 import { FX_DEFAULT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { sampleShard } from './crystal.js'
 import { Emblems } from './emblem.jsx'
-import { GLOW, MONO, RESET, buildScenes, pad } from './scenes.js'
+import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { useProjects } from '../lib/useProjects.jsx'
 
 const smooth = (a, b, x) => {
@@ -21,9 +24,13 @@ const lerp = (a, b, t) => a + (b - a) * t
 const goTo = (i, behavior = 'smooth') => window.scrollTo({ top: i * window.innerHeight, behavior })
 
 const CSS = `
-@keyframes fogA { from { transform: translate(-8%, -2%) scale(1) } to { transform: translate(10%, 5%) scale(1.15) } }
-@keyframes fogB { from { transform: translate(6%, 4%) scale(1.1) } to { transform: translate(-10%, -4%) scale(0.95) } }
+@keyframes hazeA { from { transform: translate(-6%, -2%) scale(1) } to { transform: translate(8%, 4%) scale(1.12) } }
+@keyframes hazeB { from { transform: translate(5%, 3%) scale(1.08) } to { transform: translate(-8%, -3%) scale(0.96) } }
 `
+// paper grain: inline SVG noise, no external asset
+const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")"
+const EMBLEM = { front: PAL.accent, back: '#5e2412', frost: PAL.paper }
+const shortTitle = (t) => t.split(/\s[—–]\s|:\s/)[0]
 
 export default function ScrollLab() {
 	const base = useMemo(buildShapes, [])
@@ -47,7 +54,7 @@ export default function ScrollLab() {
 	const paramsRef = useRef({ ...PRESETS.calm })
 	const [pos, setPos] = useState(0) // scroll position in scene units
 	const [openN, setOpenN] = useState(null) // index into projScenes of the open project page
-	const [fx, setFx] = useState({ ...FX_DEFAULT, size: 0.1, shade: 0.3, base: '#ffffff', hot: '#bfe3ff' })
+	const [fx, setFx] = useState({ ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper })
 	const [showFx, setShowFx] = useState(false)
 	const fxRef = useRef(fx)
 	fxRef.current = fx
@@ -99,7 +106,11 @@ export default function ScrollLab() {
 			const portrait = window.innerHeight > window.innerWidth
 			const hw = portrait ? window.innerWidth * 0.32 : window.innerHeight * 0.18
 			const hh = Math.min(window.innerHeight * 0.3, portrait ? window.innerHeight * 0.26 : 1e9)
-			return Math.abs(x - window.innerWidth / 2) < hw && Math.abs(y - window.innerHeight * 0.45) < hh
+			// the shard sits right of centre in landscape (preset offsetX), centred in portrait
+			const wpx = window.innerHeight / 7.456 // pixels per world unit at the object plane
+			const vfit = Math.min(1, (7.456 * window.innerWidth / window.innerHeight) / 9)
+			const cx = window.innerWidth / 2 + (portrait ? 0 : PRESETS.shard.offsetX * vfit * wpx)
+			return Math.abs(x - cx) < hw && Math.abs(y - window.innerHeight * 0.48) < hh
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inShard(e.clientX, e.clientY) ? 'pointer' : '' }
@@ -132,7 +143,7 @@ export default function ScrollLab() {
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
 			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef}>
-				<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} />
+				<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} colors={EMBLEM} />
 			</Particles>
 		</Canvas>
 	), [base, scenes, shapeA, shapeB])
@@ -140,42 +151,30 @@ export default function ScrollLab() {
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]
 	const panel = (sc) => {
-		if (sc.type === 'intro') return <IntroPanel />
+		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(projScenes[0]?.i ?? 1)} />
 		if (sc.type === 'about') return <AboutPanel />
-		if (sc.type === 'project') return <ProjectHud project={sc.project} n={sc.n} onOpen={() => openAt(sc.n)} />
+		if (sc.type === 'project') return <ProjectHud project={sc.project} n={sc.n} total={projScenes.length} onOpen={() => openAt(sc.n)} />
 		return <ContactPanel />
 	}
 
 	return (
-		<div className="text-white" style={{ fontFamily: 'ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace' }}>
+		<div style={{ fontFamily: SANS, color: PAL.ink }}>
 			<style>{CSS}</style>
-			{/* the scene: foggy atmosphere + faint dot grid, then the particles on top */}
+			{/* the scene: warm paper with soft drifting haze and grain, then the particles */}
 			<div className="fixed inset-0 overflow-hidden"
-				style={{ background: 'radial-gradient(ellipse 85% 75% at 50% 42%, #9aa0ae 0%, #7f8695 55%, #6b7280 100%)' }}>
-				<div className="pointer-events-none absolute -left-[10%] top-[5%] h-[70vh] w-[60vw] rounded-full"
-					style={{ background: 'rgba(255,255,255,0.20)', filter: 'blur(70px)', animation: 'fogA 28s ease-in-out infinite alternate' }} />
-				<div className="pointer-events-none absolute -right-[10%] bottom-[0%] h-[60vh] w-[55vw] rounded-full"
-					style={{ background: 'rgba(235,240,250,0.18)', filter: 'blur(80px)', animation: 'fogB 34s ease-in-out infinite alternate' }} />
-				<div className="pointer-events-none absolute inset-0 opacity-70"
-					style={{
-						backgroundImage: 'radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1.6px)', backgroundSize: '98px 98px', backgroundPosition: '49px 49px',
-						WebkitMaskImage: 'radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%)',
-						maskImage: 'radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%)',
-					}} />
+				style={{ background: `linear-gradient(180deg, #eef0ea 0%, ${PAL.paper} 42%, #f5f1e6 100%)` }}>
+				<div className="pointer-events-none absolute -left-[10%] top-[-5%] h-[60vh] w-[60vw] rounded-full"
+					style={{ background: 'rgba(255,255,255,0.75)', filter: 'blur(80px)', animation: 'hazeA 30s ease-in-out infinite alternate' }} />
+				<div className="pointer-events-none absolute -right-[12%] bottom-[-8%] h-[55vh] w-[55vw] rounded-full"
+					style={{ background: 'rgba(233,220,196,0.45)', filter: 'blur(90px)', animation: 'hazeB 36s ease-in-out infinite alternate' }} />
 				{canvas}
-				<div className="pointer-events-none absolute inset-0"
-					style={{ background: 'radial-gradient(ellipse 95% 85% at 50% 50%, rgba(0,0,0,0) 60%, rgba(30,34,44,0.28) 100%)' }} />
+				<div className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-multiply" style={{ backgroundImage: GRAIN }} />
 			</div>
 
-			{/* HUD */}
-			<button onClick={() => goTo(0)} aria-label="Back to top"
-				className="fixed left-6 top-6 z-30 text-xl font-bold tracking-tight text-white md:left-14" style={{ ...RESET, ...GLOW }}>
-				tB
-			</button>
 			<SiteNav scenes={scenes} active={cur} onGo={goTo} />
-			<div className={`pointer-events-none fixed bottom-5 left-6 right-6 z-20 flex items-center justify-between text-[11px] text-white md:left-14 md:right-14 ${MONO}`} style={GLOW}>
-				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} — {curScene.type === 'project' ? curScene.label.split(/\s[—–]\s|:\s/)[0] : curScene.label}</span>
-				<span className="hidden md:block">{cur < last ? 'Scroll ↓' : 'Thanks for stopping by'}</span>
+			<div className="pointer-events-none fixed bottom-5 left-6 right-6 z-20 flex items-center justify-between text-[12px] md:left-10 md:right-10" style={{ color: PAL.muted }}>
+				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.type === 'project' ? shortTitle(curScene.label) : curScene.label}</span>
+				<span className="hidden md:block">{cur < last ? 'Scroll' : 'Thanks for stopping by'}</span>
 			</div>
 
 			{devFx && (

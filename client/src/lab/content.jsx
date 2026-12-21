@@ -1,93 +1,104 @@
-// Scene content in the HUD style: mono caps tags with leader lines, small readouts, nothing boxed.
-// Percent positions are of the viewport; on small screens the leader lines and readouts are dropped.
+// Scene content, editorial style: Fraunces headlines with an italic terracotta accent, Geist body text,
+// small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
 import { useEffect, useState } from 'react'
 import { sendContact } from '../lib/api.js'
 import { CONTACTS } from '../db/contactData.js'
-import { GLOW, MONO, PROFILE, RESET, dotDate, pad } from './scenes.js'
+import { PAL, PROFILE, RESET, SANS, SERIF, pad } from './scenes.js'
 
-const T = `${MONO} text-[13px] md:text-[15px] leading-tight text-white`
+const serif = { fontFamily: SERIF, letterSpacing: '-0.028em', fontWeight: 400, color: PAL.ink }
+const Accent = ({ children }) => <em style={{ fontStyle: 'italic', color: PAL.accent }}>{children}</em>
 
-// leader lines + end dots, coordinates in % of the viewport
-function Segs({ segs, dots = [] }) {
+export const Label = ({ children, className = '' }) => (
+	<p className={`text-[12px] font-medium ${className}`} style={{ color: PAL.muted, letterSpacing: '0.01em' }}>{children}</p>
+)
+
+export function Pill({ children, onClick, tone = 'ink', type = 'button', disabled, arrow = true, className = '' }) {
+	const bg = tone === 'accent' ? PAL.accent : PAL.ink
+	const fg = tone === 'accent' ? PAL.onAccent : PAL.paper
 	return (
-		<svg aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full md:block" style={{ overflow: 'visible' }}>
-			{segs.map(([a, b, c, d], i) => (
-				<line key={i} x1={`${a}%`} y1={`${b}%`} x2={`${c}%`} y2={`${d}%`} stroke="rgba(255,255,255,0.9)" strokeWidth="1" />
-			))}
-			{dots.map(([x, y], i) => <circle key={i} cx={`${x}%`} cy={`${y}%`} r="2.5" fill="#fff" />)}
-		</svg>
+		<button type={type} onClick={onClick} disabled={disabled}
+			className={`group inline-flex items-center gap-3 rounded-md px-4 py-2.5 text-[14px] font-medium transition-transform hover:-translate-y-px ${className}`}
+			style={{ ...RESET, padding: '0.62rem 1rem', borderRadius: 6, background: bg, color: fg, opacity: disabled ? 0.6 : 1 }}>
+			{children}
+			{arrow && <span className="transition-transform group-hover:translate-x-0.5">→</span>}
+		</button>
 	)
 }
 
-const Tag = ({ code, title, className }) => (
-	<div className={`absolute ${className}`} style={GLOW}>
-		<p className={T}>{code}</p>
-		<p className={T}>{title}</p>
-	</div>
+const body = 'text-[15px] leading-relaxed'
+// soft paper haze behind a text column so drifting particles fade out under the copy
+const Haze = () => (
+	<div aria-hidden="true" className="pointer-events-none absolute -inset-x-16 -inset-y-14 -z-10"
+		style={{ background: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(250,248,242,0.94) 45%, rgba(250,248,242,0) 100%)' }} />
 )
+const link = 'underline underline-offset-4 transition-colors'
 
-const Readout = ({ rows, className }) => (
-	<dl className={`absolute hidden md:block ${MONO} text-[12px] md:text-[13px] text-white ${className}`} style={GLOW}>
-		{rows.map(([k, v]) => (
-			<div key={k} className="flex justify-end gap-5">
-				<dt className="text-white/70">{k}</dt>
-				<dd>{v}</dd>
-			</div>
-		))}
-	</dl>
-)
-
-export function IntroPanel() {
+export function IntroPanel({ onWork }) {
 	return (
-		<>
-			<Segs segs={[[12, 22.5, 30, 22.5], [30, 22.5, 40, 32], [56, 77, 88, 77], [56, 77, 52, 69]]} dots={[[40, 32], [52, 69]]} />
-			<Tag code="PORTFOLIO_00" title={PROFILE.name} className="left-6 top-20 md:left-[12%] md:top-[15%]" />
-			<Readout rows={[['ROLE', 'FULL-STACK DEV'], ['STATUS', 'OPEN TO WORK']]} className="right-[12%] top-[30%]" />
-			<p className={`absolute bottom-16 left-6 right-6 text-[12px] text-white md:bottom-[24%] md:left-auto md:right-[12%] md:text-[13px] ${MONO}`} style={GLOW}>
-				<span className="md:hidden">{PROFILE.status}</span>
-				<span className="hidden md:inline">Scroll to explore</span>
+		<div className="absolute inset-x-6 top-[13%] text-center md:top-[11%]">
+			<h1 className="text-[44px] leading-[1.02] md:text-[84px]" style={serif}>
+				Baatyrbek <Accent>Turatov</Accent>
+			</h1>
+			<p className={`mx-auto mt-4 max-w-md ${body}`} style={{ color: PAL.muted }}>
+				Full-stack developer. Software where technical precision meets a bit of play. {PROFILE.status}
 			</p>
-		</>
+			<div className="mt-6">
+				<Pill onClick={onWork}>See my work</Pill>
+			</div>
+		</div>
 	)
 }
 
 export function AboutPanel() {
 	return (
-		<>
-			<Segs segs={[[12, 22.5, 28, 22.5], [28, 22.5, 36, 31]]} dots={[[36, 31]]} />
-			<Tag code="ABOUT_01" title="WHO I AM" className="left-6 top-20 md:left-[12%] md:top-[15%]" />
-			<Readout rows={PROFILE.facts} className="bottom-[13%] right-[12%]" />
-			<div className="absolute bottom-16 left-6 right-6 space-y-3 font-mono text-[12px] font-medium leading-relaxed text-white md:bottom-[13%] md:left-[12%] md:right-auto md:w-[26rem] md:text-[13px]" style={GLOW}>
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
+			<Haze />
+			<Label>(01) — About</Label>
+			<h2 className="mt-3 text-[32px] leading-[1.06] md:text-[48px]" style={serif}>
+				Precise software, with <Accent>a bit of play.</Accent>
+			</h2>
+			<div className={`mt-5 space-y-3 ${body}`} style={{ color: PAL.muted }}>
 				{PROFILE.bio.map((p) => <p key={p}>{p}</p>)}
 			</div>
-		</>
+			<dl className="mt-6 hidden md:block">
+				{PROFILE.facts.map(([k, v]) => (
+					<div key={k} className="flex justify-between gap-6 py-2 text-[13px]" style={{ borderTop: `1px solid ${PAL.line}` }}>
+						<dt style={{ color: PAL.muted }}>{k}</dt>
+						<dd style={{ color: PAL.ink }}>{v}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
 	)
 }
 
-export function ProjectHud({ project: p, n, onOpen }) {
-	const start = p.date?.start
+export function ProjectHud({ project: p, n, total, onOpen }) {
+	const year = (p.date?.start || p.dateLabel || '').slice(0, 4)
 	return (
-		<>
-			<Segs segs={[[12, 22.5, 32, 22.5], [32, 22.5, 43, 31], [56, 77, 88, 77], [56, 77, 51, 69]]} dots={[[43, 31], [51, 69]]} />
-			<Tag code={`PORTFOLIO_CO_${pad(n + 1)}`} title={p.title.split(/\s[—–]\s|:\s/)[0]} className="left-6 top-20 max-w-[16rem] md:left-[12%] md:top-[15%] md:max-w-[22rem]" />
-			<Readout rows={[['YEAR', (start || p.dateLabel || '').slice(0, 4)], ['STACK', pad(p.skills?.length || 0)]]} className="right-[12%] top-[30%]" />
-			<div className={`absolute bottom-16 left-6 md:bottom-[24%] md:left-auto md:right-[12%] md:text-right ${T}`} style={GLOW}>
-				{start && <p className="hidden text-white/80 md:block">D {dotDate(start)}</p>}
-				<button onClick={onOpen} style={RESET} className="uppercase underline decoration-white/50 underline-offset-4 hover:decoration-white md:no-underline">
-					Click to explore
-				</button>
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-[14%] md:left-[8%] md:right-auto md:w-[28rem]">
+			<Haze />
+			<Label>(02) — Selected work · {pad(n + 1)} / {pad(total)}</Label>
+			<h2 className="mt-3 text-[32px] leading-[1.04] md:text-[52px]" style={serif}>{p.title}</h2>
+			<p className={`mt-4 line-clamp-3 ${body}`} style={{ color: PAL.muted }}>{p.description}</p>
+			<p className="mt-3 text-[13px]" style={{ color: PAL.muted }}>
+				{[year, ...(p.skills || []).slice(0, 4)].filter(Boolean).join(' · ')}
+			</p>
+			<div className="mt-6 flex items-center gap-4">
+				<Pill onClick={onOpen}>Open project</Pill>
+				<span className="hidden text-[12px] md:inline" style={{ color: PAL.muted }}>or click the crystal</span>
 			</div>
-		</>
+		</div>
 	)
 }
 
-const input = 'mt-1 w-full border-0 border-b border-white/70 bg-transparent px-0 py-2 font-mono text-[13px] font-medium normal-case text-white outline-none transition-colors focus:border-white'
+const input = 'mt-1 w-full border-0 bg-transparent px-0 py-2 text-[15px] outline-none transition-colors'
 
 export function ContactPanel() {
 	const [form, setForm] = useState({ name: '', email: '', message: '', company: '' })
 	const [state, setState] = useState('idle') // idle | sending | sent | error
 	const [err, setErr] = useState('')
 	const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+	const inputStyle = { color: PAL.ink, borderBottom: `1px solid ${PAL.line}`, fontFamily: SANS }
 
 	const submit = async (e) => {
 		e.preventDefault()
@@ -103,45 +114,45 @@ export function ContactPanel() {
 	}
 
 	return (
-		<>
-			<Segs segs={[[12, 22.5, 28, 22.5], [28, 22.5, 36, 30]]} dots={[[36, 30]]} />
-			<Tag code="CONTACT_01" title="SAY HELLO" className="left-6 top-20 md:left-[12%] md:top-[15%]" />
-			<div className="absolute bottom-14 left-6 right-6 md:bottom-[11%] md:left-[12%] md:right-auto md:w-[24rem]" style={GLOW}>
-				<form onSubmit={submit} className="space-y-2">
-					<label className={`block text-[11px] text-white/80 ${MONO}`}>Name
-						<input className={input} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
-					</label>
-					<label className={`block text-[11px] text-white/80 ${MONO}`}>Email
-						<input className={input} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
-					</label>
-					<label className={`block text-[11px] text-white/80 ${MONO}`}>Message
-						<textarea className={`${input} min-h-12 resize-none`} rows={2} required minLength={10} maxLength={5000} value={form.message} onChange={set('message')} />
-					</label>
-					{/* honeypot, the API ignores submissions that fill it */}
-					<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
-						style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
-					<div className="flex items-center gap-5 pt-2">
-						<button type="submit" disabled={state === 'sending'} className={`${T} underline decoration-white/50 underline-offset-4 hover:decoration-white`} style={RESET}>
-							{state === 'sending' ? 'Sending…' : '[ Send ] →'}
-						</button>
-						<span role="status" className="font-mono text-[12px] font-medium text-white">
-							{state === 'sent' && 'Thanks, message sent.'}
-							{state === 'error' && err}
-						</span>
-					</div>
-				</form>
-				<p className={`mt-4 flex gap-6 text-[12px] ${MONO}`}>
-					{CONTACTS.map((c) => (
-						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria}
-							className="underline decoration-white/50 underline-offset-4 hover:decoration-white" style={{ color: '#fff' }}>[{c.label}] ↗</a>
-					))}
-				</p>
-			</div>
-		</>
+		<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[26rem] md:-translate-y-1/2">
+			<Haze />
+			<Label>(03) — Contact</Label>
+			<h2 className="mt-3 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>
+				Say <Accent>hello.</Accent>
+			</h2>
+			<p className={`mt-3 ${body}`} style={{ color: PAL.muted }}>{PROFILE.status} Have an idea worth building? Write to me.</p>
+			<form onSubmit={submit} className="mt-5 space-y-3">
+				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
+					<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
+				</label>
+				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Email
+					<input className={input} style={inputStyle} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
+				</label>
+				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Message
+					<textarea className={`${input} min-h-14 resize-none`} style={inputStyle} rows={2} required minLength={10} maxLength={5000} value={form.message} onChange={set('message')} />
+				</label>
+				{/* honeypot, the API ignores submissions that fill it */}
+				<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
+					style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
+				<div className="flex flex-wrap items-center gap-4 pt-2">
+					<Pill type="submit" tone="accent" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</Pill>
+					<span role="status" className="text-[13px]" style={{ color: state === 'error' ? PAL.accent : PAL.muted }}>
+						{state === 'sent' && 'Thanks, message sent.'}
+						{state === 'error' && err}
+					</span>
+				</div>
+			</form>
+			<p className="mt-5 flex gap-5 text-[13px]">
+				{CONTACTS.map((c) => (
+					<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
+						style={{ color: PAL.ink, textDecorationColor: PAL.line }}>{c.label} ↗</a>
+				))}
+			</p>
+		</div>
 	)
 }
 
-// The project "page": dark fog over the scene, mono columns like a document. Esc or Close returns to the shard.
+// The project page: a paper article over the scene. Esc or Close returns to the crystal.
 export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 	const [shown, setShown] = useState(false)
 	useEffect(() => {
@@ -160,64 +171,59 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 		}
 	}, [onClose, onStep])
 
-	const sec = 'mt-8 font-mono text-[12px] font-bold uppercase tracking-[0.05em] text-white/55'
+	const h3 = 'mt-10 text-[22px]'
 	return (
 		<div role="dialog" aria-modal="true" aria-label={p.title}
-			className="fixed inset-0 z-[60] overflow-y-auto bg-[#232731]/95 text-white backdrop-blur-xl transition-opacity duration-500"
-			style={{ opacity: shown ? 1 : 0 }}>
-			<button onClick={onClose} aria-label="Close project"
-				className={`fixed right-6 top-6 z-10 px-4 py-2 md:right-14 ${T} border border-white/0`} style={RESET}>
-				<span className="relative block px-3 py-1">
-					Close
-					<span className="absolute left-0 top-0 h-2 w-2 border-l border-t border-white" />
-					<span className="absolute right-0 top-0 h-2 w-2 border-r border-t border-white" />
-					<span className="absolute bottom-0 left-0 h-2 w-2 border-b border-l border-white" />
-					<span className="absolute bottom-0 right-0 h-2 w-2 border-b border-r border-white" />
-				</span>
-			</button>
+			className="fixed inset-0 z-[60] overflow-y-auto backdrop-blur-md transition-opacity duration-500"
+			style={{ opacity: shown ? 1 : 0, background: 'rgba(250,248,242,0.94)', fontFamily: SANS }}>
+			<div className="fixed right-6 top-5 z-10 md:right-10">
+				<Pill onClick={onClose} arrow={false}>Close ✕</Pill>
+			</div>
 
-			<div className="mx-auto max-w-[34rem] px-6 pb-28 pt-28 md:ml-[22%] md:mr-auto md:px-0 md:pt-32"
+			<article className="mx-auto max-w-[40rem] px-6 pb-24 pt-28 md:pt-32"
 				style={{ transform: shown ? 'none' : 'translateY(14px)', transition: 'transform 0.6s ease' }}>
-				<p className="font-mono text-[12px] font-bold uppercase tracking-[0.05em] text-white/55">
-					PORTFOLIO_CO_{pad(n + 1)}{p.dateLabel ? ` — ${p.dateLabel}` : ''}
-				</p>
-				<h2 className={`mt-3 text-2xl md:text-3xl ${MONO}`}>{p.title}</h2>
-				<p className="mt-6 font-mono text-[14px] font-medium leading-relaxed text-white/90">{p.description}</p>
+				<Label>(02) — Selected work · {pad(n + 1)} / {pad(total)}{p.dateLabel ? ` · ${p.dateLabel}` : ''}</Label>
+				<h2 className="mt-4 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>{p.title}</h2>
+				<p className="mt-6 text-[18px] leading-relaxed" style={{ color: PAL.ink }}>{p.description}</p>
 
 				{!!p.features?.length && (
 					<>
-						<p className={sec}>/// Features</p>
-						<ul className="mt-3 space-y-2 font-mono text-[14px] font-medium leading-relaxed text-white/90">
-							{p.features.map((f) => <li key={f}>— {f}</li>)}
+						<h3 className={h3} style={serif}>What it does</h3>
+						<ul className={`mt-3 space-y-2 ${body}`} style={{ color: PAL.muted }}>
+							{p.features.map((f) => <li key={f} className="pl-4" style={{ borderLeft: `2px solid ${PAL.accent}` }}>{f}</li>)}
 						</ul>
 					</>
 				)}
 				{!!p.skills?.length && (
 					<>
-						<p className={sec}>/// Stack</p>
-						<p className="mt-3 font-mono text-[14px] font-medium leading-relaxed text-white/90">{p.skills.join(' · ')}</p>
+						<h3 className={h3} style={serif}>Built with</h3>
+						<ul className="mt-3 flex flex-wrap gap-2">
+							{p.skills.map((s) => (
+								<li key={s} className="rounded-md px-2.5 py-1 text-[13px]" style={{ border: `1px solid ${PAL.line}`, color: PAL.ink }}>{s}</li>
+							))}
+						</ul>
 					</>
 				)}
 				{!!p.links?.length && (
 					<>
-						<p className={sec}>/// Visit</p>
-						<ul className="mt-3 space-y-2 font-mono text-[14px] font-medium">
+						<h3 className={h3} style={serif}>Links</h3>
+						<ul className={`mt-3 space-y-2 ${body}`}>
 							{p.links.map((l) => (
 								<li key={l.href}>
-									<a href={l.href} target="_blank" rel="noreferrer" style={{ color: '#fff' }}
-										className="underline decoration-white/40 underline-offset-4 hover:decoration-white">[{l.label}] ↗</a>
+									<a href={l.href} target="_blank" rel="noreferrer" className={link}
+										style={{ color: PAL.accent, textDecorationColor: 'rgba(184,67,31,0.35)' }}>{l.label} ↗</a>
 								</li>
 							))}
 						</ul>
 					</>
 				)}
 
-				<div className={`mt-14 flex justify-between text-[12px] ${MONO}`}>
-					<button onClick={() => onStep(-1)} disabled={n === 0} style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Prev</button>
-					<span className="text-white/55">{pad(n + 1)} / {pad(total)}</span>
+				<div className="mt-14 flex items-center justify-between pt-5 text-[14px]" style={{ borderTop: `1px solid ${PAL.line}`, color: PAL.ink }}>
+					<button onClick={() => onStep(-1)} disabled={n === 0} style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Previous</button>
+					<span style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
 					<button onClick={() => onStep(1)} disabled={n === total - 1} style={{ ...RESET, opacity: n === total - 1 ? 0.3 : 1 }}>Next →</button>
 				</div>
-			</div>
+			</article>
 		</div>
 	)
 }

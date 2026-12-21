@@ -9,8 +9,6 @@ import { initialsOf } from './crystal.js'
 const LAYERS = 16
 const DEPTH = 0.42 // world units front to back
 const H = 2.3 // plane height in world units (canvas height)
-const FRONT = new THREE.Color('#e4ebf5')
-const BACK = new THREE.Color('#6c788b')
 const MAX_OPACITY = 0.82 // seen through ice, never fully crisp
 
 function makeTexture(text, blur = 0) {
@@ -29,22 +27,22 @@ function makeTexture(text, blur = 0) {
 	return t
 }
 
-function Emblem({ text, sceneIndex, idxRef, mixRef }) {
+function Emblem({ text, sceneIndex, idxRef, mixRef, colors }) {
 	const group = useRef()
 	const tex = useMemo(() => makeTexture(text), [text])
 	const frostTex = useMemo(() => makeTexture(text, 18), [text])
 	const geo = useMemo(() => new THREE.PlaneGeometry(H * 1.6, H), [])
 	const mats = useMemo(() => Array.from({ length: LAYERS }, (_, i) => {
 		const k = i / (LAYERS - 1) // 0 back .. 1 front
-		const col = BACK.clone().lerp(FRONT, k * k)
+		const col = new THREE.Color(colors.back).lerp(new THREE.Color(colors.front), k * k)
 		return new THREE.MeshBasicMaterial({
 			map: tex, color: col, transparent: true, alphaTest: 0.04, depthWrite: true, side: THREE.DoubleSide, opacity: 0,
 		})
-	}), [tex])
+	}), [tex, colors.back, colors.front])
 	// a blurred, faint veil just in front of the letters: frost between the viewer and the emblem
 	const frost = useMemo(() => new THREE.MeshBasicMaterial({
-		map: frostTex, color: '#f2f6fb', transparent: true, depthWrite: false, opacity: 0,
-	}), [frostTex])
+		map: frostTex, color: colors.frost, transparent: true, depthWrite: false, opacity: 0,
+	}), [frostTex, colors.frost])
 
 	useEffect(() => () => {
 		tex.dispose(); frostTex.dispose(); geo.dispose(); frost.dispose(); mats.forEach((m) => m.dispose())
@@ -73,8 +71,10 @@ function Emblem({ text, sceneIndex, idxRef, mixRef }) {
 	)
 }
 
-export function Emblems({ scenes, idxRef, mixRef }) {
+const ICE = { front: '#e4ebf5', back: '#6c788b', frost: '#f2f6fb' }
+
+export function Emblems({ scenes, idxRef, mixRef, colors = ICE }) {
 	return scenes.map((s, i) => s.type === 'project' && (
-		<Emblem key={s.id} text={initialsOf(s.project.title)} sceneIndex={i} idxRef={idxRef} mixRef={mixRef} />
+		<Emblem key={s.id} text={initialsOf(s.project.title)} sceneIndex={i} idxRef={idxRef} mixRef={mixRef} colors={colors} />
 	))
 }
