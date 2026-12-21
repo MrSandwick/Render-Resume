@@ -1,15 +1,17 @@
 // Scene timeline + static copy + shared type styles for the scroll page.
 // Kept in .js so the component files only export components (fast refresh).
 
-// Intro, about, then one scene per project (a shard you can click into), then contact.
-export function buildScenes(projects = []) {
+// Intro, about, the featured projects (a shard each, click to open), a "more" scene pointing at the projects page,
+// then contact. `moreCount` is how many projects live only on that page.
+export function buildScenes(featured = [], moreCount = 0) {
 	const list = [
 		{ id: 'intro', type: 'intro', label: 'Home', shape: 'mark', preset: 'calm' },
 		{ id: 'about', type: 'about', label: 'About', shape: 'globe', preset: 'orbit' },
 	]
-	projects.forEach((p, n) => list.push({
+	featured.forEach((p, n) => list.push({
 		id: `p-${p.id}`, type: 'project', label: p.title, shape: `proj-${p.id}`, preset: 'shard', project: p, n,
 	}))
+	if (moreCount > 0) list.push({ id: 'more', type: 'more', label: 'All projects', shape: 'clusters', preset: 'more', count: moreCount })
 	list.push({ id: 'contact', type: 'contact', label: 'Contact', shape: 'ring', preset: 'settle' })
 	return list
 }

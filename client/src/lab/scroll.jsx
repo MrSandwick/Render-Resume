@@ -1,19 +1,19 @@
-// Scroll page: one persistent canvas; scroll picks the shape pair, the morph amount and the physics preset.
-// Scenes are intro, about, one ice-shard per project (click it to open the project page), and contact.
-// Warm paper and ink, Fraunces + Geist (self-hosted via @fontsource), particles drawn as ink with a terracotta glow.
-import '@fontsource-variable/fraunces/opsz.css'
-import '@fontsource-variable/fraunces/opsz-italic.css'
-import '@fontsource-variable/geist'
+// Home page: one persistent canvas; scroll picks the shape pair, the morph amount and the physics preset.
+// Scenes are intro, about, three featured projects (click the shard to fly in and open its page), a pointer to the
+// full projects page, and contact. Warm paper and ink; particles drawn as ink with a terracotta glow.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
 import { Particles } from './particles.jsx'
 import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
-import { AboutPanel, ContactPanel, IntroPanel, ProjectHud, ProjectPage } from './content.jsx'
-import { FX_DEFAULT, MODES, PRESETS, buildShapes } from './shapes.js'
+import { PaperBackdrop } from './backdrop.jsx'
+import { AboutPanel, ContactPanel, IntroPanel, MorePanel, ProjectHud, ProjectPage } from './content.jsx'
+import { MODES, PRESETS, buildShapes } from './shapes.js'
 import { sampleShard } from './crystal.js'
 import { Emblems } from './emblem.jsx'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
+import { CSS, EMBLEM, FX, featuredOf, shortTitle } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
 
 const smooth = (a, b, x) => {
@@ -23,58 +23,20 @@ const smooth = (a, b, x) => {
 const lerp = (a, b, t) => a + (b - a) * t
 const goTo = (i, behavior = 'smooth') => window.scrollTo({ top: i * window.innerHeight, behavior })
 
-const CSS = `
-@keyframes hazeA { from { transform: translate(-6%, -2%) scale(1) } to { transform: translate(8%, 4%) scale(1.12) } }
-@keyframes hazeB { from { transform: translate(5%, 3%) scale(1.08) } to { transform: translate(-8%, -3%) scale(0.96) } }
-/* scene text is time-based, never scrubbed by scroll: the current scene plays a full staggered reveal, the old one fades fast */
-.scene { opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s linear .28s; }
-.scene[data-live='true'] { opacity: 1; visibility: visible; transition: opacity .12s ease, visibility 0s; }
-@keyframes rv { from { opacity: 0; transform: translateY(28px); filter: blur(8px) } to { opacity: 1; transform: none; filter: blur(0) } }
-.scene[data-live='true'] .rv { animation: rv 1s cubic-bezier(.16,.84,.24,1) both; animation-delay: calc(160ms + var(--i, 0) * 100ms); }
-@media (prefers-reduced-motion: reduce) { .scene, .scene .rv { transition: none !important; animation: none !important } }
-/* pill buttons: lift, a colour wipe from below, arrow that slides out and back in */
-.btn-pill { position: relative; overflow: hidden; isolation: isolate; transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1); }
-.btn-pill::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--fill); transform: translateY(102%); border-radius: inherit; transition: transform .5s cubic-bezier(.7,0,.2,1); }
-.btn-pill:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(34,37,30,.55); }
-.btn-pill:hover::before { transform: translateY(0); }
-.btn-pill:active { transform: translateY(0) scale(.97); transition-duration: .12s; }
-.btn-arrow { display: inline-grid; place-items: center; overflow: hidden; line-height: 1; }
-.btn-arrow i { grid-area: 1 / 1; font-style: normal; transition: transform .45s cubic-bezier(.7,0,.2,1); }
-.btn-arrow i + i { transform: translateX(-120%); }
-.btn-pill:hover .btn-arrow i:first-child { transform: translateX(120%); }
-.btn-pill:hover .btn-arrow i + i { transform: translateX(0); }
-/* text links: a hairline that draws in from the left */
-.ulink { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat, linear-gradient(rgba(34,37,30,.18), rgba(34,37,30,.18)) 0 100% / 100% 1px no-repeat; padding-bottom: 2px; transition: background-size .5s cubic-bezier(.7,0,.2,1), color .3s; }
-.ulink:hover { background-size: 100% 1px, 100% 1px; }
-.ulink .ext { display: inline-block; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-.ulink:hover .ext { transform: translate(2px, -2px); }
-/* nav links: underline grows from the centre; the active one keeps it */
-.nlink { position: relative; transition: color .3s; }
-.nlink::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .45s cubic-bezier(.7,0,.2,1); }
-.nlink:hover::after, .nlink[aria-current='true']::after { transform: scaleX(1); }
-.tag { transition: border-color .3s, color .3s, transform .3s; }
-.tag:hover { border-color: #b8431f !important; color: #b8431f !important; transform: translateY(-1px); }
-.mlink { transition: transform .4s cubic-bezier(.2,.8,.2,1), color .3s; }
-.mlink:hover { transform: translateX(8px); }
-:is(button, a, input, textarea):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
-@media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .mlink { transition: none !important; } }
-`
-// paper grain: inline SVG noise, no external asset
-const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")"
-const EMBLEM = { front: PAL.accent, back: '#5e2412', frost: PAL.paper }
-const shortTitle = (t) => t.split(/\s[—–]\s|:\s/)[0]
-
 export default function ScrollLab() {
 	const base = useMemo(buildShapes, [])
+	const navigate = useNavigate()
 	const projects = useProjects()
-	// one shard shape per project; added to the shared shape table (idempotent) before the scenes refer to them
+	const all = projects.data
+	const featured = useMemo(() => featuredOf(all), [all])
+	// one shard shape per featured project; added to the shared shape table (idempotent) before the scenes refer to them
 	useMemo(() => {
-		for (const p of projects.data) {
+		for (const p of featured) {
 			const k = `proj-${p.id}`
 			if (!base[k]) base[k] = sampleShard(p.id)
 		}
-	}, [base, projects.data])
-	const scenes = useMemo(() => buildScenes(projects.data), [projects.data])
+	}, [base, featured])
+	const scenes = useMemo(() => buildScenes(featured, all.length - featured.length), [featured, all.length])
 	const scenesRef = useRef(scenes)
 	scenesRef.current = scenes
 	const last = scenes.length - 1
@@ -92,7 +54,7 @@ export default function ScrollLab() {
 	const timer = useRef(0)
 	const openAtRef = useRef(null)
 	const focusRef = useRef({ amt: 0, target: 0 }) // click-to-zoom camera state, eased inside Particles
-	const [fx, setFx] = useState({ ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper })
+	const [fx, setFx] = useState({ ...FX })
 	const [showFx, setShowFx] = useState(false)
 	const fxRef = useRef(fx)
 	fxRef.current = fx
@@ -134,6 +96,15 @@ export default function ScrollLab() {
 		raf = requestAnimationFrame(tick)
 		return () => cancelAnimationFrame(raf)
 	}, [])
+
+	// links from other pages arrive as #scene-id: jump straight there once the scenes exist
+	const jumped = useRef(false)
+	useEffect(() => {
+		if (jumped.current || projects.loading) return
+		jumped.current = true
+		const i = scenes.findIndex((x) => x.id === window.location.hash.slice(1))
+		if (i > 0) requestAnimationFrame(() => goTo(i, 'auto'))
+	}, [projects.loading, scenes])
 
 	// the shard under the cursor is a click target: pointer cursor on hover, click opens its page
 	useEffect(() => {
@@ -208,28 +179,30 @@ export default function ScrollLab() {
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]
+	const toAll = () => navigate('/lab/projects')
+	const at = (t) => scenes.findIndex((x) => x.type === t)
+	const links = [
+		{ label: 'About', active: curScene.type === 'about', onClick: () => goTo(at('about')) },
+		...(projScenes.length ? [{
+			label: 'Work', active: curScene.type === 'project', onClick: () => goTo(projScenes[0].i),
+			subs: projScenes.map(({ s: sc, i }) => ({ label: shortTitle(sc.label), onClick: () => goTo(i) })),
+		}] : []),
+		...(all.length > featured.length ? [{ label: 'All projects', active: curScene.type === 'more', onClick: toAll }] : []),
+	]
 	const panel = (sc) => {
 		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(projScenes[0]?.i ?? 1)} />
 		if (sc.type === 'about') return <AboutPanel />
-		if (sc.type === 'project') return <ProjectHud project={sc.project} n={sc.n} total={projScenes.length} onOpen={() => openAt(sc.n)} />
+		if (sc.type === 'project') return <ProjectHud project={sc.project} n={sc.n} total={projScenes.length} onOpen={() => openAt(sc.n)} onAll={toAll} allCount={all.length} />
+		if (sc.type === 'more') return <MorePanel count={sc.count} onAll={toAll} />
 		return <ContactPanel />
 	}
 
 	return (
 		<div style={{ fontFamily: SANS, color: PAL.ink }}>
 			<style>{CSS}</style>
-			{/* the scene: warm paper with soft drifting haze and grain, then the particles */}
-			<div className="fixed inset-0 overflow-hidden"
-				style={{ background: `linear-gradient(180deg, #eef0ea 0%, ${PAL.paper} 42%, #f5f1e6 100%)` }}>
-				<div className="pointer-events-none absolute -left-[10%] top-[-5%] h-[60vh] w-[60vw] rounded-full"
-					style={{ background: 'rgba(255,255,255,0.75)', filter: 'blur(80px)', animation: 'hazeA 30s ease-in-out infinite alternate' }} />
-				<div className="pointer-events-none absolute -right-[12%] bottom-[-8%] h-[55vh] w-[55vw] rounded-full"
-					style={{ background: 'rgba(233,220,196,0.45)', filter: 'blur(90px)', animation: 'hazeB 36s ease-in-out infinite alternate' }} />
-				{canvas}
-				<div className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-multiply" style={{ backgroundImage: GRAIN }} />
-			</div>
+			<PaperBackdrop>{canvas}</PaperBackdrop>
 
-			<SiteNav scenes={scenes} active={cur} onGo={goTo} />
+			<SiteNav links={links} cta={{ label: 'Say hello', onClick: () => goTo(at('contact')) }} onHome={() => goTo(0)} />
 			<div className="pointer-events-none fixed bottom-5 left-6 right-6 z-20 flex items-center justify-between text-[12px] md:left-10 md:right-10" style={{ color: PAL.muted }}>
 				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.type === 'project' ? shortTitle(curScene.label) : curScene.label}</span>
 				<span className="hidden md:block">{cur < last ? 'Scroll' : 'Thanks for stopping by'}</span>

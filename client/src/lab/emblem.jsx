@@ -27,8 +27,10 @@ function makeTexture(text, blur = 0) {
 	return t
 }
 
-function Emblem({ text, sceneIndex, idxRef, mixRef, colors }) {
+// getW() returns how formed this emblem's object is (0..1); with ease the opacity follows it smoothly.
+export function Emblem({ text, getW, colors, ease = false }) {
 	const group = useRef()
+	const shown = useRef(0)
 	const tex = useMemo(() => makeTexture(text), [text])
 	const frostTex = useMemo(() => makeTexture(text, 18), [text])
 	const geo = useMemo(() => new THREE.PlaneGeometry(H * 1.6, H), [])
@@ -48,12 +50,13 @@ function Emblem({ text, sceneIndex, idxRef, mixRef, colors }) {
 		tex.dispose(); frostTex.dispose(); geo.dispose(); frost.dispose(); mats.forEach((m) => m.dispose())
 	}, [tex, frostTex, geo, frost, mats])
 
-	useFrame(() => {
-		const i = idxRef.current, m = mixRef.current
-		const w = (sceneIndex === i ? 1 - m : 0) + (sceneIndex === i + 1 ? m : 0)
+	useFrame((_, dt) => {
+		const w = getW()
 		// appear late in the morph, once the shard is mostly formed
 		const t = Math.min(1, Math.max(0, (w - 0.55) / 0.4))
-		const o = t * t * (3 - 2 * t)
+		const target = t * t * (3 - 2 * t)
+		shown.current = ease ? shown.current + (target - shown.current) * (1 - Math.exp(-dt * 9)) : target
+		const o = shown.current
 		group.current.visible = o > 0.01
 		for (const mat of mats) mat.opacity = o * MAX_OPACITY
 		frost.opacity = o * 0.45
@@ -75,6 +78,7 @@ const ICE = { front: '#e4ebf5', back: '#6c788b', frost: '#f2f6fb' }
 
 export function Emblems({ scenes, idxRef, mixRef, colors = ICE }) {
 	return scenes.map((s, i) => s.type === 'project' && (
-		<Emblem key={s.id} text={initialsOf(s.project.title)} sceneIndex={i} idxRef={idxRef} mixRef={mixRef} colors={colors} />
+		<Emblem key={s.id} text={initialsOf(s.project.title)} colors={colors}
+			getW={() => { const k = idxRef.current, m = mixRef.current; return (i === k ? 1 - m : 0) + (i === k + 1 ? m : 0) }} />
 	))
 }

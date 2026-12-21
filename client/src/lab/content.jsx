@@ -9,7 +9,7 @@ const serif = { fontFamily: SERIF, letterSpacing: '-0.028em', fontWeight: 400, c
 const Accent = ({ children }) => <em style={{ fontStyle: 'italic', color: PAL.accent }}>{children}</em>
 
 // Reveal wrapper: plays a staggered rise-and-focus once when its scene becomes the current one (CSS in scroll.jsx).
-const Rv = ({ i = 0, as = 'div', className = '', style, ...rest }) => (
+export const Rv = ({ i = 0, as = 'div', className = '', style, ...rest }) => (
 	createElement(as, { className: `rv ${className}`, style: { ...style, '--i': i }, ...rest })
 )
 
@@ -78,7 +78,7 @@ export function AboutPanel() {
 	)
 }
 
-export function ProjectHud({ project: p, n, total, onOpen }) {
+export function ProjectHud({ project: p, n, total, onOpen, onAll, allCount }) {
 	const year = (p.date?.start || p.dateLabel || '').slice(0, 4)
 	return (
 		<>
@@ -99,9 +99,30 @@ export function ProjectHud({ project: p, n, total, onOpen }) {
 				<Rv i={5} className="mt-5 flex items-center gap-4">
 					<Pill onClick={onOpen}>Open project</Pill>
 					<span className="text-[12px]" style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
-				</Rv>
+					</Rv>
+					{allCount > total && (
+						<Rv as="button" i={6} onClick={onAll} className="ulink mt-4 text-[13px]" style={{ ...RESET, color: PAL.muted }}>
+							All {allCount} projects →
+						</Rv>
+					)}
 			</div>
 		</>
+	)
+}
+
+export function MorePanel({ count, onAll }) {
+	return (
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
+			<Haze />
+			<Label>(02) — More work</Label>
+			<Rv as="h2" i={1} className="mt-3 text-[34px] leading-[1.04] md:text-[56px]" style={serif}>
+				{count} more <Accent>projects</Accent> in the archive.
+			</Rv>
+			<Rv as="p" i={2} className={`mt-4 ${body}`} style={{ color: PAL.muted }}>
+				Web, mobile, infrastructure, networking and machine learning. The full list has its own page.
+			</Rv>
+			<Rv i={3} className="mt-6"><Pill onClick={onAll}>See all projects</Pill></Rv>
+		</div>
 	)
 }
 
