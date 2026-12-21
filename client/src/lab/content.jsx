@@ -29,8 +29,8 @@ export function Pill({ children, onClick, tone = 'ink', type = 'button', disable
 const body = 'text-[15px] leading-relaxed'
 // soft paper haze behind a text column so drifting particles fade out under the copy
 const Haze = () => (
-	<div aria-hidden="true" className="pointer-events-none absolute -inset-x-16 -inset-y-14 -z-10"
-		style={{ background: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(250,248,242,0.94) 45%, rgba(250,248,242,0) 100%)' }} />
+	<div aria-hidden="true" className="pointer-events-none absolute -inset-x-24 -inset-y-16 -z-10"
+		style={{ background: 'radial-gradient(closest-side, rgba(250,248,242,0.95) 55%, rgba(250,248,242,0.6) 78%, rgba(250,248,242,0) 100%)' }} />
 )
 const link = 'ulink'
 
