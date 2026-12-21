@@ -22,7 +22,9 @@ function useDotTexture() {
 	}, [])
 }
 
-export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, children }) {
+const ZOOM = 3.4 // how far the camera flies into the object on click
+
+export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, focusRef, children }) {
 	const { viewport } = useThree()
 	const pts = useRef()
 	const mat = useRef()
@@ -79,16 +81,28 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 		}
 		hot.set(fx.hot)
 		const vfit = Math.min(1, viewport.width / (viewport.width < viewport.height ? 6.2 : 9)) // portrait gets a larger scene
-		mat.current.size = fx.size * vfit // dots shrink with the scene on narrow screens
 
-		const fit = vfit * scale
+		// click-to-zoom: ease the camera into the object (focus 0 -> 1), centring it and holding the sway still
+		const fo = focusRef?.current
+		let fz = 0
+		if (fo) {
+			fo.amt += (fo.target - fo.amt) * (1 - Math.exp(-dt * 3.2))
+			if (fo.target === 0 && fo.amt < 0.002) fo.amt = 0
+			fz = fo.amt
+		}
+		const zoom = 1 + (ZOOM - 1) * fz
+		mat.current.size = fx.size * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
+
+		const fit = vfit * scale * zoom
 		group.current.scale.setScalar(fit)
-		group.current.position.x = viewport.width > viewport.height ? offsetX * vfit : 0 // no sideways offset in portrait
-		group.current.position.y = (offsetY || 0) + Math.sin(t * 0.8) * fx.bob
+		const baseX = viewport.width > viewport.height ? offsetX * vfit : 0 // no sideways offset in portrait
+		group.current.position.x = baseX * (1 - fz)
+		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
-		const rotY = fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)
+		const still = 1 - fz
+		const rotY = (fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)) * still
 		group.current.rotation.y = rotY
-		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin)
+		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin) * still
 		shade.current.value = fx.shade
 		if (fx.fog) { fog.current.value.set(fx.fog); fogOn.current.value = 1 } else fogOn.current.value = 0
 
@@ -104,7 +118,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 		p.x = px; p.y = py
 		const pvx = p.vx, pvy = p.vy
 
-		const r2 = radius * radius
+		const rad = radius / zoom // keep the cursor's reach the same on screen while zoomed
+		const r2 = rad * rad
 		const decay = Math.exp(-fx.glowDecay * dt)
 		const damp = Math.exp(-damping * dt)
 		const hr = hot.r, hg = hot.g, hb = hot.b
@@ -135,7 +150,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, ch
 
 			if (near) {
 				const d = Math.sqrt(d2) + 0.001
-				const f = 1 - d / radius
+				const f = 1 - d / rad
 				const nx = dx / d, ny = dy / d
 				switch (mode) {
 					case 1: // igloo: drag along the cursor's motion, light repel

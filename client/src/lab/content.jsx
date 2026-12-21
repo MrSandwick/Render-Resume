@@ -76,19 +76,27 @@ export function AboutPanel() {
 export function ProjectHud({ project: p, n, total, onOpen }) {
 	const year = (p.date?.start || p.dateLabel || '').slice(0, 4)
 	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-[14%] md:left-[8%] md:right-auto md:w-[28rem]">
-			<Haze />
-			<Label>(02) — Selected work · {pad(n + 1)} / {pad(total)}</Label>
-			<h2 className="mt-3 text-[32px] leading-[1.04] md:text-[52px]" style={serif}>{p.title}</h2>
-			<p className={`mt-4 line-clamp-3 ${body}`} style={{ color: PAL.muted }}>{p.description}</p>
-			<p className="mt-3 text-[13px]" style={{ color: PAL.muted }}>
-				{[year, ...(p.skills || []).slice(0, 4)].filter(Boolean).join(' · ')}
-			</p>
-			<div className="mt-6 flex items-center gap-4">
-				<Pill onClick={onOpen}>Open project</Pill>
-				<span className="hidden text-[12px] md:inline" style={{ color: PAL.muted }}>or click the crystal</span>
+		<>
+			{/* left: the project number and title; the object sits between the two columns */}
+			<div className="absolute left-6 top-[11%] max-w-[18rem] md:left-[5%] md:top-auto md:bottom-[12%] md:max-w-[23rem]">
+				<Haze />
+				<Label>(02) — Selected work</Label>
+				<div className="mt-1 text-[56px] leading-none md:text-[150px]" style={{ ...serif, color: 'rgba(34,37,30,0.13)' }}>{pad(n + 1)}</div>
+				<h2 className="mt-2 text-[28px] leading-[1.05] md:-mt-2 md:text-[50px]" style={serif}>{p.title}</h2>
 			</div>
-		</div>
+			{/* right: what it is, the stack, and the way in */}
+			<div className="absolute bottom-16 left-6 right-6 md:bottom-[12%] md:left-auto md:right-[5%] md:w-[19rem]">
+				<Haze />
+				<p className={`line-clamp-2 md:line-clamp-5 ${body}`} style={{ color: PAL.muted }}>{p.description}</p>
+				<p className="mt-3 hidden text-[13px] md:block" style={{ color: PAL.muted }}>
+					{[year, ...(p.skills || []).slice(0, 4)].filter(Boolean).join(' · ')}
+				</p>
+				<div className="mt-5 flex items-center gap-4">
+					<Pill onClick={onOpen}>Open project</Pill>
+					<span className="text-[12px]" style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
+				</div>
+			</div>
+		</>
 	)
 }
 

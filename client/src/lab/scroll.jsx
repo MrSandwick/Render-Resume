@@ -79,7 +79,13 @@ export default function ScrollLab() {
 	const posRef = useRef(0)
 	const paramsRef = useRef({ ...PRESETS.calm })
 	const [pos, setPos] = useState(0) // scroll position in scene units
-	const [openN, setOpenN] = useState(null) // index into projScenes of the open project page
+	const [zoomed, setZoomed] = useState(false) // camera is flying into (or sitting inside) a project
+	const [page, setPage] = useState({ n: null, open: false }) // index into projScenes; stays mounted while it fades out
+	const pageRef = useRef(page)
+	pageRef.current = page
+	const timer = useRef(0)
+	const openAtRef = useRef(null)
+	const focusRef = useRef({ amt: 0, target: 0 }) // click-to-zoom camera state, eased inside Particles
 	const [fx, setFx] = useState({ ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper })
 	const [showFx, setShowFx] = useState(false)
 	const fxRef = useRef(fx)
@@ -130,20 +136,15 @@ export default function ScrollLab() {
 			const cur = Math.round(posRef.current)
 			if (Math.abs(posRef.current - cur) > 0.2 || sc[cur]?.type !== 'project') return false
 			const portrait = window.innerHeight > window.innerWidth
-			const hw = portrait ? window.innerWidth * 0.32 : window.innerHeight * 0.18
-			const hh = Math.min(window.innerHeight * 0.3, portrait ? window.innerHeight * 0.26 : 1e9)
-			// the shard sits right of centre in landscape (preset offsetX), centred in portrait
-			const wpx = window.innerHeight / 7.456 // pixels per world unit at the object plane
-			const vfit = Math.min(1, (7.456 * window.innerWidth / window.innerHeight) / 9)
-			const cx = window.innerWidth / 2 + (portrait ? 0 : PRESETS.shard.offsetX * vfit * wpx)
-			return Math.abs(x - cx) < hw && Math.abs(y - window.innerHeight * 0.48) < hh
+			const hw = portrait ? window.innerWidth * 0.3 : window.innerHeight * 0.26
+			const hh = window.innerHeight * (portrait ? 0.22 : 0.36)
+			return Math.abs(x - window.innerWidth / 2) < hw && Math.abs(y - window.innerHeight * 0.5) < hh
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inShard(e.clientX, e.clientY) ? 'pointer' : '' }
 		const click = (e) => {
 			if (blocked(e.target) || !inShard(e.clientX, e.clientY)) return
-			const i = Math.round(posRef.current)
-			setOpenN(scenesRef.current[i].n)
+			openAtRef.current(scenesRef.current[Math.round(posRef.current)].n)
 		}
 		window.addEventListener('pointermove', move)
 		window.addEventListener('click', click)
@@ -154,21 +155,46 @@ export default function ScrollLab() {
 		}
 	}, [])
 
-	const closePage = useCallback(() => setOpenN(null), [])
-	const stepPage = useCallback((d) => setOpenN((n) => {
-		if (n == null) return n
+	// fly the camera into the object, then fade the project page in over it
+	const openAt = useCallback((n) => {
+		clearTimeout(timer.current)
+		focusRef.current.target = 1
+		setZoomed(true)
+		timer.current = setTimeout(() => setPage({ n, open: true }), 700)
+	}, [])
+	openAtRef.current = openAt
+
+	const closePage = useCallback(() => {
+		clearTimeout(timer.current)
+		focusRef.current.target = 0
+		setZoomed(false)
+		setPage((pg) => ({ ...pg, open: false }))
+		timer.current = setTimeout(() => setPage({ n: null, open: false }), 480)
+	}, [])
+
+	const stepPage = useCallback((d) => {
+		const n = pageRef.current.n
+		if (n == null) return
 		const k = Math.min(projScenes.length - 1, Math.max(0, n + d))
+		if (k === n) return
 		goTo(projScenes[k].i, 'auto') // keep the scene behind the page in step
-		return k
-	}), [projScenes])
-	const openAt = (n) => { goTo(projScenes[n].i, 'auto'); setOpenN(n) }
+		setPage({ n: k, open: true })
+	}, [projScenes])
+
+	useEffect(() => () => clearTimeout(timer.current), [])
+	// no scrolling away while the camera is flying in or a page is open
+	useEffect(() => {
+		if (!zoomed) return
+		document.body.style.overflow = 'hidden'
+		return () => { document.body.style.overflow = '' }
+	}, [zoomed])
 
 	const shapeA = useCallback(() => scenesRef.current[idxRef.current].shape, [])
 	const shapeB = useCallback(() => scenesRef.current[Math.min(idxRef.current + 1, scenesRef.current.length - 1)].shape, [])
 
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef}>
+			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef}>
 				<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} colors={EMBLEM} />
 			</Particles>
 		</Canvas>
@@ -211,7 +237,7 @@ export default function ScrollLab() {
 			)}
 
 			{/* scene content: fades by distance to its scroll position; click-through so the canvas keeps the cursor */}
-			<div className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-500" style={{ opacity: openN != null ? 0 : 1 }}>
+			<div className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-500" style={{ opacity: zoomed ? 0 : 1 }}>
 				{scenes.map((sc, i) => {
 					const o = Math.max(0, 1 - Math.abs(pos - i) * 2.2)
 					if (o <= 0) return null
@@ -225,8 +251,10 @@ export default function ScrollLab() {
 				})}
 			</div>
 
-			{openN != null && projScenes[openN] && (
-				<ProjectPage project={projScenes[openN].s.project} n={openN} total={projScenes.length} onClose={closePage} onStep={stepPage} />
+			{page.n != null && projScenes[page.n] && (
+				<div className="transition-opacity duration-[450ms]" style={{ opacity: page.open ? 1 : 0, pointerEvents: page.open ? 'auto' : 'none' }}>
+					<ProjectPage project={projScenes[page.n].s.project} n={page.n} total={projScenes.length} onClose={closePage} onStep={stepPage} />
+				</div>
 			)}
 
 			{/* scroll space */}
