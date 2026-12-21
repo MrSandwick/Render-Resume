@@ -32,8 +32,8 @@ const CSS = `
 .btn-pill:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(34,37,30,.55); }
 .btn-pill:hover::before { transform: translateY(0); }
 .btn-pill:active { transform: translateY(0) scale(.97); transition-duration: .12s; }
-.btn-arrow { position: relative; display: inline-block; overflow: hidden; width: 1em; height: 1.1em; }
-.btn-arrow i { position: absolute; left: 0; top: 0; font-style: normal; transition: transform .45s cubic-bezier(.7,0,.2,1); }
+.btn-arrow { display: inline-grid; place-items: center; overflow: hidden; line-height: 1; }
+.btn-arrow i { grid-area: 1 / 1; font-style: normal; transition: transform .45s cubic-bezier(.7,0,.2,1); }
 .btn-arrow i + i { transform: translateX(-120%); }
 .btn-pill:hover .btn-arrow i:first-child { transform: translateX(120%); }
 .btn-pill:hover .btn-arrow i + i { transform: translateX(0); }
