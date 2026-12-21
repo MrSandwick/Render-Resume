@@ -15,12 +15,13 @@ export const Label = ({ children, className = '' }) => (
 export function Pill({ children, onClick, tone = 'ink', type = 'button', disabled, arrow = true, className = '' }) {
 	const bg = tone === 'accent' ? PAL.accent : PAL.ink
 	const fg = tone === 'accent' ? PAL.onAccent : PAL.paper
+	const fill = tone === 'accent' ? PAL.ink : PAL.accent // the colour that wipes in on hover
 	return (
 		<button type={type} onClick={onClick} disabled={disabled}
-			className={`group inline-flex items-center gap-3 rounded-md px-4 py-2.5 text-[14px] font-medium transition-transform hover:-translate-y-px ${className}`}
-			style={{ ...RESET, padding: '0.62rem 1rem', borderRadius: 6, background: bg, color: fg, opacity: disabled ? 0.6 : 1 }}>
-			{children}
-			{arrow && <span className="transition-transform group-hover:translate-x-0.5">→</span>}
+			className={`btn-pill inline-flex items-center gap-3 text-[14px] font-medium ${className}`}
+			style={{ ...RESET, padding: '0.62rem 1rem', borderRadius: 6, background: bg, color: fg, opacity: disabled ? 0.6 : 1, '--fill': fill }}>
+			<span>{children}</span>
+			{arrow && <span className="btn-arrow" aria-hidden="true"><i>→</i><i>→</i></span>}
 		</button>
 	)
 }
@@ -31,7 +32,7 @@ const Haze = () => (
 	<div aria-hidden="true" className="pointer-events-none absolute -inset-x-16 -inset-y-14 -z-10"
 		style={{ background: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(250,248,242,0.94) 45%, rgba(250,248,242,0) 100%)' }} />
 )
-const link = 'underline underline-offset-4 transition-colors'
+const link = 'ulink'
 
 export function IntroPanel({ onWork }) {
 	return (
@@ -145,7 +146,7 @@ export function ContactPanel() {
 			<p className="mt-5 flex gap-5 text-[13px]">
 				{CONTACTS.map((c) => (
 					<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
-						style={{ color: PAL.ink, textDecorationColor: PAL.line }}>{c.label} ↗</a>
+						style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
 				))}
 			</p>
 		</div>
@@ -199,7 +200,7 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 						<h3 className={h3} style={serif}>Built with</h3>
 						<ul className="mt-3 flex flex-wrap gap-2">
 							{p.skills.map((s) => (
-								<li key={s} className="rounded-md px-2.5 py-1 text-[13px]" style={{ border: `1px solid ${PAL.line}`, color: PAL.ink }}>{s}</li>
+								<li key={s} className="tag rounded-md px-2.5 py-1 text-[13px]" style={{ border: `1px solid ${PAL.line}`, color: PAL.ink }}>{s}</li>
 							))}
 						</ul>
 					</>
@@ -211,7 +212,7 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 							{p.links.map((l) => (
 								<li key={l.href}>
 									<a href={l.href} target="_blank" rel="noreferrer" className={link}
-										style={{ color: PAL.accent, textDecorationColor: 'rgba(184,67,31,0.35)' }}>{l.label} ↗</a>
+										style={{ color: PAL.accent }}>{l.label} <span className="ext">↗</span></a>
 								</li>
 							))}
 						</ul>
@@ -219,9 +220,9 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 				)}
 
 				<div className="mt-14 flex items-center justify-between pt-5 text-[14px]" style={{ borderTop: `1px solid ${PAL.line}`, color: PAL.ink }}>
-					<button onClick={() => onStep(-1)} disabled={n === 0} style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Previous</button>
+					<button onClick={() => onStep(-1)} disabled={n === 0} className="nlink" style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Previous</button>
 					<span style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
-					<button onClick={() => onStep(1)} disabled={n === total - 1} style={{ ...RESET, opacity: n === total - 1 ? 0.3 : 1 }}>Next →</button>
+					<button onClick={() => onStep(1)} disabled={n === total - 1} className="nlink" style={{ ...RESET, opacity: n === total - 1 ? 0.3 : 1 }}>Next →</button>
 				</div>
 			</article>
 		</div>

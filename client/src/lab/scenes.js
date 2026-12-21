@@ -5,7 +5,7 @@
 export function buildScenes(projects = []) {
 	const list = [
 		{ id: 'intro', type: 'intro', label: 'Home', shape: 'mark', preset: 'calm' },
-		{ id: 'about', type: 'about', label: 'About', shape: 'cloud', preset: 'loose' },
+		{ id: 'about', type: 'about', label: 'About', shape: 'globe', preset: 'orbit' },
 	]
 	projects.forEach((p, n) => list.push({
 		id: `p-${p.id}`, type: 'project', label: p.title, shape: `proj-${p.id}`, preset: 'shard', project: p, n,

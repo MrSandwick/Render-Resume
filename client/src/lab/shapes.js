@@ -115,12 +115,40 @@ const sampleForms = (count) => {
 	return out
 }
 
+// dotted globe (even Fibonacci spiral, latitude bands) circled by a thin tilted orbit ring
+const sampleGlobe = (count, r = 2.2) => {
+	const out = new Float32Array(count * 3)
+	const nSphere = Math.floor(count * 0.74)
+	const golden = Math.PI * (3 - Math.sqrt(5))
+	for (let i = 0; i < nSphere; i++) {
+		const y = 1 - (2 * (i + 0.5)) / nSphere
+		const q = Math.sqrt(1 - y * y)
+		const t = i * golden
+		// bunch points into faint latitude bands so the rotation reads
+		const band = 1 + 0.012 * Math.cos(y * Math.PI * 9)
+		out[i * 3] = Math.cos(t) * q * r * band
+		out[i * 3 + 1] = y * r * band
+		out[i * 3 + 2] = Math.sin(t) * q * r * band
+	}
+	const tilt = 0.42, ct = Math.cos(tilt), st = Math.sin(tilt)
+	for (let i = nSphere; i < count; i++) {
+		const a = Math.random() * Math.PI * 2
+		const rr = r * 1.55 + (Math.random() - 0.5) * 0.18
+		const x = Math.cos(a) * rr, z = Math.sin(a) * rr, y = (Math.random() - 0.5) * 0.05
+		out[i * 3] = x
+		out[i * 3 + 1] = y * ct - z * st
+		out[i * 3 + 2] = y * st + z * ct
+	}
+	return out
+}
+
 export function buildShapes() {
 	return {
 		mark: sampleText('tB', COUNT),
 		sphere: sampleSphere(COUNT),
 		ring: sampleRing(COUNT),
 		cloud: sampleCloud(COUNT),
+		globe: sampleGlobe(COUNT),
 		clusters: sampleClusters(COUNT),
 		forms: sampleForms(COUNT),
 	}
@@ -130,6 +158,7 @@ export function buildShapes() {
 export const PRESETS = {
 	calm:   { stiffness: 14, damping: 5,   radius: 1.3, push: 140, drift: 0.02, offsetX: 0, offsetY: -0.7, scale: 0.6, spin: 0.12 },
 	loose:  { stiffness: 1.6, damping: 1.4, radius: 1.8, push: 90,  drift: 0.35, offsetX: 2.4, offsetY: 0.5, scale: 0.5, spin: 0.25 },
+	orbit:  { stiffness: 11, damping: 4.5, radius: 1.3, push: 120, drift: 0.02, offsetX: 2.3, offsetY: 0.35, scale: 0.62, spin: 0.55 },
 	shard:  { stiffness: 16, damping: 5.5, radius: 1.2, push: 150, drift: 0.03, offsetX: 1.7, offsetY: 0.1, scale: 0.9, spin: 0.35 },
 	tight:  { stiffness: 22, damping: 6.5, radius: 1.1, push: 160, drift: 0.03, offsetX: -0.8, offsetY: 1.3, scale: 0.68, spin: 0.2 },
 	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 1.9, offsetY: 0.8, scale: 0.8, spin: 0.08 },

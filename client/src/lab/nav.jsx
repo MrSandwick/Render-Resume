@@ -41,14 +41,14 @@ export function SiteNav({ scenes, active, onGo }) {
 			{/* desktop links */}
 			<div className="fixed right-10 top-5 z-50 hidden items-center gap-7 md:flex">
 				{items.slice(0, -1).map((it) => (
-					<button key={it.label} onClick={() => go(it.i)} className="text-[13px] font-medium transition-colors"
+					<button key={it.label} onClick={() => go(it.i)} className="nlink text-[13px] font-medium" aria-current={isActive(it)}
 						style={{ ...RESET, color: isActive(it) ? PAL.ink : PAL.muted }}>
 						{it.label}
 					</button>
 				))}
-				<button onClick={() => go(at('contact'))} className="rounded-md px-3.5 py-2 text-[13px] font-medium"
-					style={{ ...RESET, padding: '0.5rem 0.9rem', borderRadius: 6, background: PAL.accent, color: PAL.onAccent }}>
-					Say hello ✉
+				<button onClick={() => go(at('contact'))} className="btn-pill text-[13px] font-medium"
+					style={{ ...RESET, padding: '0.5rem 0.9rem', borderRadius: 6, background: PAL.accent, color: PAL.onAccent, '--fill': PAL.ink }}>
+					<span>Say hello ✉</span>
 				</button>
 			</div>
 
@@ -64,7 +64,7 @@ export function SiteNav({ scenes, active, onGo }) {
 				<ul>
 					{items.map((it, k) => (
 						<li key={it.label} style={{ borderTop: `1px solid ${PAL.line}` }}>
-							<button ref={k === 0 ? first : null} onClick={() => go(it.i)} className="flex w-full items-baseline gap-4 py-3 text-left"
+							<button ref={k === 0 ? first : null} onClick={() => go(it.i)} className="mlink flex w-full items-baseline gap-4 py-3 text-left"
 								style={{ ...RESET, color: isActive(it) ? PAL.ink : PAL.muted }}>
 								<span className="text-[12px]">{pad(k + 1)}</span>
 								<span className="text-[40px] leading-none" style={{ fontFamily: SERIF, letterSpacing: '-0.028em' }}>{it.label}</span>
