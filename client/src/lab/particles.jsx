@@ -24,7 +24,7 @@ function useDotTexture() {
 
 // An open project page (focus 0 -> 1), after igloo.inc: the camera flies deep into the object, which then turns slowly
 // around the viewer, breathes, leans toward the cursor and sheds dust that floats through the view.
-// After a few idle seconds (focus.rest) the camera glides back out to a calmer view: the whole object, beside the text.
+// A few seconds after the page opens (focus.rest) the camera glides back out to a calmer view: the whole object, beside the text.
 const ZOOM = 4.6
 const ZOOM_REST = 1.75
 const REST_S = 2.6 // seconds the glide takes
