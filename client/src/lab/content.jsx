@@ -149,43 +149,55 @@ export function ContactPanel() {
 	}
 
 	return (
-		<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[26rem] md:-translate-y-1/2">
-			<Haze />
-			<Label>(03) — Contact</Label>
-			<Rv as="h2" i={1} className="mt-3 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>
-				Say <Accent>hello.</Accent>
-			</Rv>
-			<Rv as="p" i={2} className={`mt-3 ${body}`} style={{ color: PAL.muted }}>{PROFILE.status} Have an idea worth building? Write to me.</Rv>
-			<Rv as="form" i={3} onSubmit={submit} className="mt-5 space-y-3">
-				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
-					<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
-				</label>
-				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Email
-					<input className={input} style={inputStyle} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
-				</label>
-				<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Message
-					<textarea className={`${input} min-h-14 resize-none`} style={inputStyle} rows={2} required minLength={10} maxLength={5000} value={form.message} onChange={set('message')} />
-				</label>
-				{/* honeypot, the API ignores submissions that fill it */}
-				<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
-					style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
-				<div className="flex flex-wrap items-center gap-4 pt-2">
-					<Pill type="submit" tone="accent" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</Pill>
-					<span role="status" className="text-[13px]" style={{ color: state === 'error' ? PAL.accent : PAL.muted }}>
-						{state === 'sent' && 'Thanks, message sent.'}
-						{state === 'error' && err}
-					</span>
-				</div>
-			</Rv>
-			<Rv as="p" i={4} className="mt-5 flex gap-5 text-[13px]">
-				{CONTACTS.map((c) => (
-					<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
-						style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
-				))}
-			</Rv>
-		</div>
-	)
-}
+		<>
+			{/* left: who and how, the object sits between the two columns like on the project scenes */}
+			<div className="absolute left-6 right-6 top-[11%] md:left-[5%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
+				<Haze />
+				<Label>(03) — Contact</Label>
+				<Rv as="h2" i={1} className="mt-3 text-[44px] leading-[1.0] md:text-[88px]" style={serif}>
+					Say <Accent>hello.</Accent>
+				</Rv>
+				<Rv as="p" i={2} className={`mt-4 max-w-[22rem] ${body}`} style={{ color: PAL.muted }}>{PROFILE.status} Have an idea worth building? Write to me.</Rv>
+				<Rv as="p" i={3} className="mt-6 hidden gap-6 text-[13px] md:flex">
+					{CONTACTS.map((c) => (
+						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
+							style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
+					))}
+				</Rv>
+			</div>
+			{/* right: the form */}
+			<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-auto md:right-[5%] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
+				<Haze />
+				<Rv as="form" i={3} onSubmit={submit} className="space-y-3">
+					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
+						<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
+					</label>
+					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Email
+						<input className={input} style={inputStyle} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
+					</label>
+					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Message
+						<textarea className={`${input} min-h-14 resize-none md:min-h-24`} style={inputStyle} rows={2} required minLength={10} maxLength={5000} value={form.message} onChange={set('message')} />
+					</label>
+					{/* honeypot, the API ignores submissions that fill it */}
+					<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
+						style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
+					<div className="flex flex-wrap items-center gap-4 pt-2">
+						<Pill type="submit" tone="accent" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</Pill>
+						<span role="status" className="text-[13px]" style={{ color: state === 'error' ? PAL.accent : PAL.muted }}>
+							{state === 'sent' && 'Thanks, message sent.'}
+							{state === 'error' && err}
+						</span>
+					</div>
+				</Rv>
+				<Rv as="p" i={4} className="mt-5 flex gap-5 text-[13px] md:hidden">
+					{CONTACTS.map((c) => (
+						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
+							style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
+					))}
+				</Rv>
+			</div>
+		</>
+	)}
 
 // The project page: a paper article over the scene. Esc or Close returns to the crystal.
 export function ProjectPage({ project: p, n, total, onClose, onStep }) {
