@@ -12,7 +12,7 @@ export function buildScenes(featured = [], moreCount = 0) {
 		id: `p-${p.id}`, type: 'project', label: p.title, shape: `proj-${p.id}`, preset: 'shard', project: p, n,
 	}))
 	if (moreCount > 0) list.push({ id: 'more', type: 'more', label: 'All projects', shape: 'clusters', preset: 'more', count: moreCount })
-	list.push({ id: 'contact', type: 'contact', label: 'Contact', shape: 'plane', preset: 'send' })
+	list.push({ id: 'contact', type: 'contact', label: 'Contact', shape: 'tower', preset: 'signal' })
 	return list
 }
 

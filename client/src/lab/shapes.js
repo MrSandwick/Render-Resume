@@ -1,4 +1,6 @@
 // Shape targets and per-scene physics presets for the particle system.
+import { sampleTower } from './tower.js'
+
 export const COUNT = 12000
 const WORLD_H = 6 // world units spanned by the mark's height
 
@@ -142,49 +144,6 @@ const sampleGlobe = (count, r = 2.2) => {
 	return out
 }
 
-// paper plane: two folded wing triangles meeting along a keel, edges drawn denser, and a looping trail behind it
-const samplePlane = (count) => {
-	const out = new Float32Array(count * 3)
-	const N = [2.5, 0.35, 0], K = [-1.9, -0.55, 0], WL = [-1.9, 0.75, -1.55], WR = [-1.9, 0.75, 1.55], T = [-1.9, 0.12, 0]
-	const tris = [[N, K, WL], [N, K, WR], [N, T, WL], [N, T, WR]]
-	const area = (t) => {
-		const u = t[1].map((v, i) => v - t[0][i]), w = t[2].map((v, i) => v - t[0][i])
-		return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2
-	}
-	const areas = tris.map(area), total = areas.reduce((p, q) => p + q, 0)
-	const nTrail = Math.floor(count * 0.14), nEdge = Math.floor(count * 0.22)
-	const bank = 0.32, cb = Math.cos(bank), sb = Math.sin(bank) // bank and pitch so it reads as flying up and away
-	const put = (i, p) => {
-		const x = p[0], y = p[1] * cb - p[2] * sb * 0.25, z = p[2] * cb + p[1] * sb * 0.25
-		const ang = 0.2, ca = Math.cos(ang), sa = Math.sin(ang)
-		out[i * 3] = x * ca - y * sa; out[i * 3 + 1] = x * sa + y * ca; out[i * 3 + 2] = z
-	}
-	for (let i = 0; i < count - nTrail; i++) {
-		let r = Math.random() * total, k = 0
-		while (k < tris.length - 1 && r > areas[k]) { r -= areas[k]; k++ }
-		const [p, q, w] = tris[k]
-		if (i < nEdge) { // along the three edges of the triangle
-			const e = Math.floor(Math.random() * 3), t = Math.random()
-			const [a, b] = e === 0 ? [p, q] : e === 1 ? [q, w] : [w, p]
-			put(i, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t])
-		} else {
-			let u = Math.random(), v = Math.random()
-			if (u + v > 1) { u = 1 - u; v = 1 - v }
-			put(i, [p[0] + (q[0] - p[0]) * u + (w[0] - p[0]) * v, p[1] + (q[1] - p[1]) * u + (w[1] - p[1]) * v, p[2] + (q[2] - p[2]) * u + (w[2] - p[2]) * v])
-		}
-	}
-	// trail: a lazy loop from the tail, thinning out with distance
-	for (let j = 0; j < nTrail; j++) {
-		const t = Math.pow(Math.random(), 0.8) // 0 at the tail .. 1 far away
-		const a = t * 6.2
-		const x = -2.3 - t * 2.3 + Math.sin(a * 1.0) * 0.4
-		const y = -0.7 - t * 0.9 + Math.sin(a * 1.6) * 0.55 * (0.3 + t) + Math.cos(a * 2.4) * 0.12
-		const spread = 0.05 + t * 0.12
-		put(count - nTrail + j, [x + (Math.random() - 0.5) * spread, y + (Math.random() - 0.5) * spread, (Math.random() - 0.5) * (0.1 + t * 0.5)])
-	}
-	return out
-}
-
 export function buildShapes() {
 	return {
 		mark: sampleText('tB', COUNT),
@@ -192,7 +151,7 @@ export function buildShapes() {
 		ring: sampleRing(COUNT),
 		cloud: sampleCloud(COUNT),
 		globe: sampleGlobe(COUNT),
-		plane: samplePlane(COUNT),
+		tower: sampleTower(COUNT),
 		clusters: sampleClusters(COUNT),
 		forms: sampleForms(COUNT),
 	}
@@ -204,7 +163,7 @@ export const PRESETS = {
 	loose:  { stiffness: 1.6, damping: 1.4, radius: 1.8, push: 90,  drift: 0.35, offsetX: 2.4, offsetY: 0.5, scale: 0.5, spin: 0.25 },
 	orbit:  { stiffness: 11, damping: 4.5, radius: 1.3, push: 120, drift: 0.02, offsetX: 2.3, offsetY: 0.35, scale: 0.62, spin: 0.55 },
 	more:   { stiffness: 11, damping: 4.5, radius: 1.3, push: 120, drift: 0.06, offsetX: 1.5, offsetY: 0.1, scale: 0.62, spin: 0.3 },
-	send:   { stiffness: 12, damping: 4.5, radius: 1.3, push: 120, drift: 0.03, offsetX: 0.55, offsetY: 0.05, scale: 0.5, spin: 0.2 },
+	signal: { stiffness: 16, damping: 5, radius: 1.2, push: 110, drift: 0.02, offsetX: 0, offsetY: -0.2, scale: 0.6, spin: 0.25 },
 	shard:  { stiffness: 16, damping: 5.5, radius: 1.2, push: 150, drift: 0.03, offsetX: 0, offsetY: 0, scale: 0.88, spin: 0.3 },
 	tight:  { stiffness: 22, damping: 6.5, radius: 1.1, push: 160, drift: 0.03, offsetX: -0.8, offsetY: 1.3, scale: 0.68, spin: 0.2 },
 	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 1.9, offsetY: 0.8, scale: 0.8, spin: 0.08 },

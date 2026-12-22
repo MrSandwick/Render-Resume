@@ -9,7 +9,8 @@ import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
 import { PaperBackdrop } from './backdrop.jsx'
 import { AboutPanel, ContactPanel, IntroPanel, MorePanel, ProjectHud, ProjectPage } from './content.jsx'
-import { MODES, PRESETS, buildShapes } from './shapes.js'
+import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
+import { towerAnimator } from './tower.js'
 import { sampleShard } from './crystal.js'
 import { Emblems } from './emblem.jsx'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
@@ -180,16 +181,26 @@ export default function ScrollLab() {
 		return () => { document.body.style.overflow = '' }
 	}, [zoomed])
 
+	// contact: the signal tower's rings move every frame while the tower is on screen
+	const fade = useMemo(() => new Float32Array(COUNT), [])
+	const camRef = useRef({ y: 0, zoom: 0, anchor: 0 })
+	const towerStep = useMemo(() => towerAnimator(base.tower, fade, camRef.current), [base, fade])
+	const onFrame = useCallback((dt) => {
+		const sc = scenesRef.current, m = mixRef.current
+		const w = (sc[fromRef.current]?.shape === 'tower' ? 1 - m : 0) + (sc[toRef.current]?.shape === 'tower' ? m : 0)
+		towerStep(dt, w, window.innerHeight > window.innerWidth)
+	}, [towerStep])
+
 	const shapeA = useCallback(() => scenesRef.current[fromRef.current]?.shape ?? 'mark', [])
 	const shapeB = useCallback(() => scenesRef.current[toRef.current]?.shape ?? 'mark', [])
 
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef}>
+			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef} onFrame={onFrame} fade={fade} camRef={camRef}>
 				<Emblems scenes={scenes} fromRef={fromRef} toRef={toRef} mixRef={mixRef} colors={EMBLEM} />
 			</Particles>
 		</Canvas>
-	), [base, scenes, shapeA, shapeB])
+	), [base, scenes, shapeA, shapeB, onFrame, fade])
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]

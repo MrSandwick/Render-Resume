@@ -24,7 +24,9 @@ function useDotTexture() {
 
 const ZOOM = 4.6 // how far the camera flies into the object on click
 
-export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, focusRef, children }) {
+// optional: onFrame(dt) runs before the physics (scenes can move their targets), fade[i] blends a particle into the
+// fog colour (0..1), camRef { y, zoom, anchor } shifts and zooms the view for scene animations
+export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, focusRef, onFrame, fade, camRef, children }) {
 	const { viewport } = useThree()
 	const pts = useRef()
 	const mat = useRef()
@@ -62,6 +64,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	useFrame(({ pointer, clock }, dt) => {
 		dt = Math.min(dt, 1 / 30)
 		const t = clock.elapsedTime
+		onFrame?.(dt)
 		const mix = mixRef.current
 		const A = shapes[typeof shapeA === 'function' ? shapeA() : shapeA]
 		const B = shapes[typeof shapeB === 'function' ? shapeB() : shapeB]
@@ -93,11 +96,13 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const zoom = 1 + (ZOOM - 1) * fz
 		mat.current.size = fx.size * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
 
-		const fit = vfit * scale * zoom
+		const cam = camRef?.current
+		const fit = vfit * scale * zoom * (1 + (cam?.zoom || 0))
 		group.current.scale.setScalar(fit)
 		const baseX = viewport.width > viewport.height ? offsetX * vfit : 0 // no sideways offset in portrait
 		group.current.position.x = baseX * (1 - fz)
 		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
+		if (cam) group.current.position.y -= ((cam.anchor || 0) * (cam.zoom || 0) / (1 + (cam.zoom || 0)) + (cam.y || 0)) * fit
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
 		const still = 1 - fz
 		const rotY = (fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)) * still
@@ -124,6 +129,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const damp = Math.exp(-damping * dt)
 		const hr = hot.r, hg = hot.g, hb = hot.b
 		const gain = fx.glow * 0.22
+		const fogC = fog.current.value, fr = fogC.r, fgc = fogC.g, fb = fogC.b
 
 		for (let i = 0; i < COUNT; i++) {
 			const k = i * 3
@@ -197,6 +203,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			colors[k] = baseCol[k] + (hr - baseCol[k]) * e
 			colors[k + 1] = baseCol[k + 1] + (hg - baseCol[k + 1]) * e
 			colors[k + 2] = baseCol[k + 2] + (hb - baseCol[k + 2]) * e
+			const fd = fade ? fade[i] : 0
+			if (fd > 0) {
+				colors[k] += (fr - colors[k]) * fd
+				colors[k + 1] += (fgc - colors[k + 1]) * fd
+				colors[k + 2] += (fb - colors[k + 2]) * fd
+			}
 		}
 		const g = pts.current.geometry.attributes
 		g.position.needsUpdate = true
