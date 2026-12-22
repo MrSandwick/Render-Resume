@@ -177,7 +177,8 @@ function HomeLayer({ st, list, loading }) {
 		const inWindow = (x, y) => {
 			const cur = Math.round(posRef.current)
 			const L = st.lay
-			if (!L || Math.abs(posRef.current - cur) > 0.35 || scenesRef.current[cur]?.type !== 'work' || st.win.w < 0.5) return false
+			// clickable whenever the window is on screen: the same rounding that decides which scene shows
+			if (!L || scenesRef.current[cur]?.type !== 'work' || st.win.w < 0.3) return false
 			const m = 24 // forgiving margin around the card
 			return Math.abs(x - L.cx) < WINDOW.card * L.P + m && y > L.cy - (L.hh / 2 + WINDOW.top) * L.P - m && y < L.cy + (L.hh / 2 + WINDOW.bottom) * L.P + m
 		}
@@ -185,11 +186,11 @@ function HomeLayer({ st, list, loading }) {
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inWindow(e.clientX, e.clientY) ? 'pointer' : '' }
 		// a tap = pointer down and up close together (a drag or scroll gesture is not a click)
 		let down = null
-		const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() } }
+		const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp } }
 		const onUp = (e) => {
 			const d = down; down = null
 			if (!d || e.button > 0 || blocked(e.target)) return
-			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 700) return
+			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
 			if (inWindow(e.clientX, e.clientY)) flyRef.current()
 		}
 		window.addEventListener('pointermove', move)

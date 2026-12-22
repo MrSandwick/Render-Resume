@@ -11,9 +11,9 @@ export function SoundButton() {
 
 	useEffect(() => {
 		const own = (e) => e.target.closest?.('.sbtn') // the switch handles its own press
-		const down = (e) => { if (own(e)) return; sound.unlock(); if (e.target.closest?.(HOT)) sound.click() }
+		const down = (e) => { if (!own(e) && e.target.closest?.(HOT)) sound.click() }
 		const key = (e) => { if (!own(e) && !e.metaKey && !e.ctrlKey && !e.altKey) sound.unlock() }
-		const up = (e) => { if (!own(e)) sound.unlock() } // phones count the lift, not the touch, as the gesture
+		const up = (e) => { if (!own(e)) sound.unlock() } // on the lift: phones count that as the gesture, and starting audio mid-press could delay the tap
 		let last = null
 		const hover = (e) => {
 			const el = e.target.closest?.(HOT) || null

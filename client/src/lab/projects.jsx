@@ -141,11 +141,11 @@ export function ProjectsLayer({ st, list }) {
 		const blocked = (t) => !!t.closest?.('button,a,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !pageRef.current.open && !blocked(e.target) && onCrystal(e.clientX, e.clientY) ? 'pointer' : '' }
 		let down = null
-		const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() } }
+		const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp } }
 		const onUp = (e) => {
 			const d = down; down = null
 			if (!d || e.button > 0 || pageRef.current.open || blocked(e.target)) return
-			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 700) return
+			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
 			if (onCrystal(e.clientX, e.clientY)) open()
 		}
 		window.addEventListener('pointermove', move)
