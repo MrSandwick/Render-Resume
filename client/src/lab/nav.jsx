@@ -3,7 +3,7 @@
 //   links: [{ label, onClick, active, subs?: [{ label, onClick }] }], cta: { label, onClick }
 import { useEffect, useRef, useState } from 'react'
 import { CONTACTS } from '../db/contactData.js'
-import { PAL, RESET, SERIF, pad } from './scenes.js'
+import { PAL, PROFILE, RESET, SERIF, pad } from './scenes.js'
 
 export function SiteNav({ links, cta, onHome }) {
 	const [open, setOpen] = useState(false)
@@ -23,6 +23,7 @@ export function SiteNav({ links, cta, onHome }) {
 	}, [open])
 
 	const run = (fn) => () => { setOpen(false); fn() }
+	const rows = [{ label: 'Home', onClick: onHome }, ...links, { ...cta, cta: true }] // Home first, the call to action last
 
 	return (
 		<>
@@ -47,21 +48,24 @@ export function SiteNav({ links, cta, onHome }) {
 			</div>
 
 			{/* mobile menu */}
-			<button ref={btn} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu"
-				className="fixed right-6 top-5 z-50 rounded-md px-3 py-1.5 text-[13px] font-medium md:hidden"
-				style={{ ...RESET, padding: '0.4rem 0.8rem', borderRadius: 6, background: PAL.ink, color: PAL.paper }}>
-				{open ? 'Close' : 'Menu'}
+			<button ref={btn} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
+				className="mbtn fixed right-6 top-5 z-50 text-[13px] font-medium md:hidden"
+				style={{ ...RESET, padding: '0.45rem 0.85rem', borderRadius: 6, background: PAL.ink, color: PAL.paper }}>
+				<span className="bars" aria-hidden="true"><i /><i /></span>
+				<span className="lbl" aria-hidden="true"><span>Menu</span><span>Close</span></span>
 			</button>
-			<nav id="site-menu" aria-label="Main" inert={!open}
-				className="fixed inset-0 z-40 flex flex-col justify-center px-6 transition-opacity duration-500 md:hidden"
-				style={{ opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', background: 'rgba(250,248,242,0.97)' }}>
-				<ul>
-					{links.map((it, k) => (
-						<li key={it.label} style={{ borderTop: `1px solid ${PAL.line}` }}>
-							<button ref={k === 0 ? first : null} onClick={run(it.onClick)} className="mlink flex w-full items-baseline gap-4 py-3 text-left"
-								style={{ ...RESET, color: it.active ? PAL.ink : PAL.muted }}>
-								<span className="text-[12px]">{pad(k + 1)}</span>
-								<span className="text-[40px] leading-none" style={{ fontFamily: SERIF, letterSpacing: '-0.028em' }}>{it.label}</span>
+			<nav id="site-menu" aria-label="Main" inert={!open} data-open={open}
+				className="mnav fixed inset-0 z-40 flex flex-col px-6 pb-8 pt-32 md:hidden"
+				style={{ '--ox': 'calc(100% - 3.6rem)', '--oy': '2.1rem', background: PAL.paper }}>
+								<ul>
+					{rows.map((it, k) => (
+						<li key={it.label} className="mrow" style={{ '--i': k }}>
+							<button ref={k === 0 ? first : null} onClick={run(it.onClick)} className="mlink flex w-full items-baseline gap-4 py-5 text-left"
+								aria-current={it.active ? 'page' : undefined}
+								style={{ ...RESET, color: it.cta ? PAL.accent : it.active ? PAL.ink : PAL.muted }}>
+								<span className="mn text-[12px] tabular-nums">{pad(k + 1)}</span>
+								<span className="mt text-[56px] leading-[1.14]" style={{ fontFamily: SERIF, letterSpacing: '-0.03em', fontStyle: it.active ? 'italic' : 'normal' }}>{it.label}</span>
+								<span className="ma text-[22px]" aria-hidden="true">{it.active ? '●' : '→'}</span>
 							</button>
 							{it.subs?.length > 0 && (
 								<ul className="mb-3 ml-9 space-y-1">
@@ -74,18 +78,13 @@ export function SiteNav({ links, cta, onHome }) {
 							)}
 						</li>
 					))}
-					<li style={{ borderTop: `1px solid ${PAL.line}` }}>
-						<button onClick={run(cta.onClick)} className="mlink flex w-full items-baseline gap-4 py-3 text-left" style={{ ...RESET, color: PAL.accent }}>
-							<span className="text-[12px]">{pad(links.length + 1)}</span>
-							<span className="text-[40px] leading-none" style={{ fontFamily: SERIF, letterSpacing: '-0.028em' }}>{cta.label}</span>
-						</button>
-					</li>
 				</ul>
-				<div className="mt-8 flex gap-6 text-[14px]">
+				<div className="mfade mt-auto flex gap-6 text-[14px]" style={{ '--i': rows.length }}>
 					{CONTACTS.map((c) => (
-						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} style={{ color: PAL.ink }}>{c.label} ↗</a>
+						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className="ulink" style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
 					))}
 				</div>
+				<p className="mfade mt-6 max-w-[16rem] text-[12px] leading-relaxed" style={{ '--i': rows.length + 1, color: PAL.muted }}>{PROFILE.status}</p>
 			</nav>
 		</>
 	)
