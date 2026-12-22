@@ -15,6 +15,7 @@ import { AboutPanel, ContactPanel, IntroPanel, WorkPanel } from './content.jsx'
 import { ProjectsLayer } from './projects.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
+import { Island } from './island.jsx'
 import { initialsOf, sampleShard } from './crystal.js'
 import { WINDOW, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
@@ -59,6 +60,7 @@ export default function Site() {
 				{list.map((p) => (
 					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} />
 				))}
+				<Island getW={() => weightOf(st, 'tower')} />
 			</Particles>
 		</Canvas>
 		// eslint-disable-next-line react-hooks/exhaustive-deps
