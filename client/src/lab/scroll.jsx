@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
 import { Particles } from './particles.jsx'
-import { Porthole } from './porthole.jsx'
+import { ArchWindow } from './archwindow.jsx'
 import { Emblem } from './emblem.jsx'
 import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
@@ -16,7 +16,7 @@ import { ProjectsLayer } from './projects.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
 import { initialsOf, sampleShard } from './crystal.js'
-import { WIN, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
+import { ARCH, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, EMBLEM, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
@@ -60,7 +60,6 @@ export default function Site() {
 					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} />
 				))}
 			</Particles>
-			<Porthole stage={st} />
 		</Canvas>
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	), [base, shapeA, shapeB, onFrame, fade, st, ids])
@@ -68,7 +67,8 @@ export default function Site() {
 	return (
 		<div style={{ fontFamily: SANS, color: PAL.ink }}>
 			<style>{CSS}</style>
-			<PaperBackdrop>{canvas}</PaperBackdrop>
+			<PaperBackdrop><ArchWindow stage={st} layer="back" />{canvas}</PaperBackdrop>
+			<div className="pointer-events-none fixed inset-0 z-[5] overflow-hidden"><ArchWindow stage={st} layer="front" /></div>
 			{mode === 'home'
 				? <HomeLayer st={st} list={list} loading={loading} />
 				: <ProjectsLayer st={st} list={list} />}
@@ -175,7 +175,9 @@ function HomeLayer({ st, list, loading }) {
 			const H = 2 * 9 * Math.tan((22.5 * Math.PI) / 180), W = (H * vw) / vh // world size visible at z = 0
 			const vfit = Math.min(1, W / (vh > vw ? 6.2 : 9))
 			const p = PRESETS.work
-			return Math.hypot(x - vw / 2, y - vh * (0.5 - p.offsetY / H)) < ((WIN.R + WIN.tube) * vfit * p.scale * vh) / H
+			const u = (vfit * ARCH.scale * vh) / H / 100 // px per arch unit
+			const dx = x - vw / 2, dy = y - vh * (0.5 - p.offsetY / H)
+			return Math.abs(dx) < (ARCH.hw + 30) * u && dy > -(ARCH.top + 30) * u && dy < (ARCH.bottom + 60) * u
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inWindow(e.clientX, e.clientY) ? 'pointer' : '' }

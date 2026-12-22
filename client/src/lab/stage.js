@@ -52,5 +52,7 @@ export const weightOf = (st, key) => (st.a === key ? 1 - st.mix.current : 0) + (
 
 export const keyOf = (list, i) => (list.length ? `p:${list[((i % list.length) + list.length) % list.length].id}` : 'workshard')
 
-// the Work window's frame, in the particle group's local units
-export const WIN = { R: 3.9, tube: 0.36 }
+// the Work window (archwindow.jsx), in the crystal's local units x100 with the crystal centre at 0: inner half-width,
+// how far the arch rises above the centre, where the straight sides end, the bottom point, the waterline
+// scale: the window's own size (world units per 100 arch units, like a preset scale); the crystal is smaller inside it
+export const ARCH = { hw: 190, top: 400, bottom: 430, horizon: 70, scale: 0.38 }
