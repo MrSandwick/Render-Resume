@@ -117,7 +117,7 @@ export default function ProjectsLab() {
 	const links = [
 		{ label: 'Home', onClick: () => navigate('/lab/scroll') },
 		{ label: 'About', onClick: () => navigate('/lab/scroll#about') },
-		{ label: 'All projects', active: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+		{ label: 'Work', active: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
 	]
 
 	return (

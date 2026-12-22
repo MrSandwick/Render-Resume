@@ -208,11 +208,7 @@ export default function ScrollLab() {
 	const at = (t) => scenes.findIndex((x) => x.type === t)
 	const links = [
 		{ label: 'About', active: curScene.type === 'about', onClick: () => goTo(at('about')) },
-		...(projScenes.length ? [{
-			label: 'Work', active: curScene.type === 'project', onClick: () => goTo(projScenes[0].i),
-			subs: projScenes.map(({ s: sc, i }) => ({ label: shortTitle(sc.label), onClick: () => goTo(i) })),
-		}] : []),
-		...(all.length > featured.length ? [{ label: 'All projects', active: curScene.type === 'more', onClick: toAll }] : []),
+		...(all.length ? [{ label: 'Work', active: curScene.type === 'project' || curScene.type === 'more', onClick: toAll }] : []),
 	]
 	const panel = (sc) => {
 		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(projScenes[0]?.i ?? 1)} />
