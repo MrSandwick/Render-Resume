@@ -1,5 +1,5 @@
 // Home page: one persistent canvas; scroll picks the shape pair, the morph amount and the physics preset.
-// Scenes are intro, about, work (a crystal cluster: click it to fly in and land on the projects page), and contact. Warm paper and ink; particles drawn as ink with a terracotta glow.
+// Scenes are intro, about, work (a crystal: click it to fly in and land on the projects page), and contact. Warm paper and ink; particles drawn as ink with a terracotta glow.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
@@ -10,9 +10,8 @@ import { PaperBackdrop } from './backdrop.jsx'
 import { AboutPanel, ContactPanel, IntroPanel, WorkPanel } from './content.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
-import { orbitAnimator, sampleOrbit } from './orbit.js'
-import { OrbitLabels } from './labels.jsx'
-import { PAL, PROFILE, SANS, buildScenes, pad } from './scenes.js'
+import { sampleShard } from './crystal.js'
+import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
 
@@ -28,7 +27,7 @@ export default function ScrollLab() {
 	const navigate = useNavigate()
 	const projects = useProjects()
 	const all = projects.data
-	if (!base.orbit) base.orbit = sampleOrbit(COUNT, PROFILE.areas.length) // built once, kept on the shared shape table
+	if (!base.workshard) base.workshard = sampleShard('work') // built once, kept on the shared shape table
 	const scenes = useMemo(() => buildScenes(all.length), [all.length])
 	const scenesRef = useRef(scenes)
 	scenesRef.current = scenes
@@ -109,7 +108,7 @@ export default function ScrollLab() {
 		if (i > 0) requestAnimationFrame(() => goTo(i, 'auto'))
 	}, [projects.loading, scenes])
 
-	// the crystal cluster is a click target: pointer cursor on hover, click flies in and opens the projects page
+	// the crystal is a click target: pointer cursor on hover, click flies in and opens the projects page
 	useEffect(() => {
 		const inCluster = (x, y) => {
 			const cur = Math.round(posRef.current)
@@ -119,7 +118,7 @@ export default function ScrollLab() {
 			const vfit = Math.min(1, W / (portrait ? 6.2 : 9))
 			const p = PRESETS.work
 			const cx = vw * (0.5 + (portrait ? 0 : p.offsetX / 9)), cy = vh * (0.5 - p.offsetY / H)
-			return Math.hypot(x - cx, y - cy) < (2.6 * vfit * p.scale * vh) / H
+			return Math.hypot(x - cx, y - cy) < (2.2 * vfit * p.scale * vh) / H
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inCluster(e.clientX, e.clientY) ? 'pointer' : '' }
@@ -133,7 +132,7 @@ export default function ScrollLab() {
 		}
 	}, [])
 
-	// fly the camera into the crystals, then hand over to the projects page
+	// fly the camera into the crystal, then hand over to the projects page
 	const flyToAll = useCallback(() => {
 		clearTimeout(timer.current)
 		focusRef.current.target = 1
@@ -150,26 +149,22 @@ export default function ScrollLab() {
 		return () => { document.body.style.overflow = '' }
 	}, [zoomed])
 
-	// work and contact animate their own targets every frame while they are on screen
+	// contact animates its own targets every frame while the tower is on screen
 	const fade = useMemo(() => new Float32Array(COUNT), [])
 	const camRef = useRef({ y: 0, zoom: 0, anchor: 0 })
 	const towerStep = useMemo(() => towerAnimator(base.tower, fade, camRef.current), [base, fade])
-	const orbitStep = useMemo(() => orbitAnimator(base.orbit, fade), [base, fade])
 	const onFrame = useCallback((dt) => {
 		const sc = scenesRef.current, m = mixRef.current
 		const on = (shape) => (sc[fromRef.current]?.shape === shape ? 1 - m : 0) + (sc[toRef.current]?.shape === shape ? m : 0)
-		orbitStep(dt, on('orbit'))
 		towerStep(dt, on('tower'), window.innerHeight > window.innerWidth)
-	}, [orbitStep, towerStep])
+	}, [towerStep])
 
 	const shapeA = useCallback(() => scenesRef.current[fromRef.current]?.shape ?? 'mark', [])
 	const shapeB = useCallback(() => scenesRef.current[toRef.current]?.shape ?? 'mark', [])
 
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef} onFrame={onFrame} fade={fade} camRef={camRef}>
-				<OrbitLabels names={PROFILE.areas} />
-			</Particles>
+			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef} onFrame={onFrame} fade={fade} camRef={camRef} />
 		</Canvas>
 	), [base, shapeA, shapeB, onFrame, fade])
 

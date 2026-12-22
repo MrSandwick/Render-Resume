@@ -51,4 +51,5 @@ export const CSS = `
 export const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")"
 export const EMBLEM = { front: PAL.accent, back: '#5e2412', frost: PAL.paper }
 export const FX = { ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper }
+export const STRIP_STEP = 0.62 // projects page film strip: scroll distance per project, in viewport heights
 export const shortTitle = (t) => t.split(/\s[—–]\s|:\s/)[0]
