@@ -19,7 +19,7 @@ import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
 import { Island } from './island.jsx'
 import { initialsOf, sampleShard } from './crystal.js'
-import { WINDOW, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
+import { WINDOW, createStage, featuredFirst, keyOf, morphTo, stepStage, weightOf } from './stage.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, EMBLEM, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
@@ -31,7 +31,8 @@ export default function Site() {
 	const { pathname } = useLocation()
 	const mode = pathname.startsWith('/lab/projects') ? 'projects' : 'home'
 	const base = useMemo(buildShapes, [])
-	const { data: list, loading } = useProjects()
+	const { data, loading, error, retry } = useProjects()
+	const list = useMemo(() => featuredFirst(data), [data])
 	if (!base.workshard) base.workshard = sampleShard('work') // shown before the projects load
 	for (const p of list) if (!base[`p:${p.id}`]) base[`p:${p.id}`] = sampleShard(p.id) // one crystal per project, built once
 	const stage = useRef(null)
@@ -74,8 +75,8 @@ export default function Site() {
 			{/* the window sits behind the particles, so they always fly into it from the front */}
 			<PaperBackdrop><AppWindow stage={st} list={list} />{canvas}</PaperBackdrop>
 			{mode === 'home'
-				? <HomeLayer st={st} list={list} loading={loading} />
-				: <ProjectsLayer st={st} list={list} />}
+				? <HomeLayer st={st} list={list} loading={loading} failed={!!error && !list.length} retry={retry} />
+				: <ProjectsLayer st={st} list={list} failed={!!error && !list.length} retry={retry} />}
 			<SoundButton />
 			{devFx && (
 				<div className="fixed bottom-12 right-4 z-20 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-lg bg-black/30 p-3 text-xs text-white backdrop-blur">
@@ -87,7 +88,7 @@ export default function Site() {
 	)
 }
 
-function HomeLayer({ st, list, loading }) {
+function HomeLayer({ st, list, loading, failed, retry }) {
 	const navigate = useNavigate()
 	const scenes = useMemo(() => buildScenes(list.length), [list.length])
 	const scenesRef = useRef(scenes)
@@ -217,7 +218,7 @@ function HomeLayer({ st, list, loading }) {
 	const panel = (sc) => {
 		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(workAt)} />
 		if (sc.type === 'about') return <AboutPanel />
-		if (sc.type === 'work') return <WorkPanel count={sc.count} />
+		if (sc.type === 'work') return <WorkPanel count={sc.count} failed={failed} retry={retry} />
 		return <ContactPanel />
 	}
 

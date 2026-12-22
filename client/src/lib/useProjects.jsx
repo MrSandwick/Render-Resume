@@ -1,5 +1,5 @@
 // useProjects.jsx
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getProjects } from './api'
 
 // Projects come from MongoDB and can change at any time, so never trust their shape: every project gets a unique,
@@ -34,6 +34,7 @@ export function useProjects(params = {}) {
 	const [data, setData] = useState([])
 	const [error, setError] = useState(null)
 	const [loading, setLoading] = useState(true)
+	const [attempt, setAttempt] = useState(0) // bumped by retry() to ask the API again
 
 	const key = useMemo(() => JSON.stringify(params || {}), [params])
 
@@ -64,7 +65,8 @@ export function useProjects(params = {}) {
 			.finally(() => setLoading(false))
 
 		return () => ac.abort()
-	}, [key])
+	}, [key, attempt])
 
-	return { data, error, loading }
+	const retry = useCallback(() => setAttempt((n) => n + 1), [])
+	return { data, error, loading, retry }
 }

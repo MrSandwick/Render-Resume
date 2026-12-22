@@ -51,6 +51,14 @@ export function stepStage(st, dt) {
 // how much a given shape is on screen right now (0..1)
 export const weightOf = (st, key) => (st.a === key ? 1 - st.mix.current : 0) + (st.b === key ? st.mix.current : 0)
 
+// The order projects appear in. The database has no reliable order (imports get fresh ids), so the ids listed in
+// VITE_FEATURED (a build setting, also used by the old site) come first, in that order, then the rest as the API sent them.
+const FEATURED = (import.meta.env.VITE_FEATURED || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+export function featuredFirst(list) {
+	const rank = (p) => { const i = FEATURED.indexOf(String(p.id).toLowerCase()); return i < 0 ? FEATURED.length : i }
+	return list.map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([p]) => p)
+}
+
 export const keyOf = (list, i) => (list.length ? `p:${list[((i % list.length) + list.length) % list.length].id}` : 'workshard')
 
 export const H_WORLD = 2 * 9 * Math.tan((22.5 * Math.PI) / 180) // world height visible at z = 0 (camera at 9, fov 45)

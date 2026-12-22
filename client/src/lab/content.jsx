@@ -82,7 +82,7 @@ export function AboutPanel() {
 }
 
 // laid out like the intro: centred copy on top, the window (drawn on the canvas) below it
-export function WorkPanel({ count }) {
+export function WorkPanel({ count, failed, retry }) {
 	return (
 		<div className="absolute inset-x-6 top-[10%] text-center md:top-[8.5%]">
 			<Label>(02) — Work</Label>
@@ -91,7 +91,8 @@ export function WorkPanel({ count }) {
 			</Rv>
 			<Rv as="p" i={2} className={`mx-auto mt-3 max-w-md ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
 			<Rv as="p" i={3} className="mt-4 text-[13px]" style={{ color: PAL.accent, fontFamily: '"Cascadia Mono", Consolas, ui-monospace, monospace' }}>
-					{count ? `↓ click the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : 'Projects are loading…'}
+					{count ? `↓ click the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : failed ? 'Projects could not load. ' : 'Projects are loading…'}
+					{!count && failed && <button onClick={retry} className="ulink pointer-events-auto" style={{ ...RESET, color: PAL.accent, font: 'inherit' }}>Try again</button>}
 				</Rv>
 		</div>
 	)

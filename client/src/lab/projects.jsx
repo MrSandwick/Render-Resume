@@ -43,7 +43,7 @@ const Arrow = ({ dir }) => (
 	</svg>
 )
 
-export function ProjectsLayer({ st, list }) {
+export function ProjectsLayer({ st, list, failed, retry }) {
 	const navigate = useNavigate()
 	const n = list.length
 	const [idx, setIdx] = useState(() => st.car % Math.max(1, n))
@@ -170,6 +170,17 @@ export function ProjectsLayer({ st, list }) {
 	return (
 		<>
 			<SiteNav hidden={page.open} links={links} cta={{ label: 'Say hello', onClick: () => navigate('/lab/scroll#contact') }} onHome={() => navigate('/lab/scroll')} />
+
+			{failed && (
+				<div role="alert" className="fixed inset-x-0 bottom-[7%] z-10 flex flex-col items-center gap-2 px-6 text-center">
+					<p className="text-[24px] leading-tight md:text-[28px]" style={{ fontFamily: SERIF, letterSpacing: '-0.02em', color: PAL.ink }}>Projects could not load.</p>
+					<p className="text-[14px]" style={{ color: PAL.muted }}>The server did not answer. It is usually back in a moment.</p>
+					<button onClick={retry} className="btn-pill mt-2 text-[13px] font-medium"
+						style={{ ...RESET, padding: '0.5rem 0.9rem', borderRadius: 6, background: PAL.ink, color: PAL.paper, '--fill': PAL.accent }}>
+						Try again
+					</button>
+				</div>
+			)}
 
 			{n > 0 && p && (
 				<div className="scene pointer-events-none fixed inset-0 z-10 transition-opacity duration-500" data-live="true" style={{ opacity: ui }}>
