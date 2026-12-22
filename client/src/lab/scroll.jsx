@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
 import { Particles } from './particles.jsx'
-import { ArchWindow } from './archwindow.jsx'
+import { AppWindow } from './appwindow.jsx'
 import { Emblem } from './emblem.jsx'
 import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
@@ -16,7 +16,7 @@ import { ProjectsLayer } from './projects.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
 import { initialsOf, sampleShard } from './crystal.js'
-import { ARCH, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
+import { WINDOW, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, EMBLEM, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
@@ -67,8 +67,8 @@ export default function Site() {
 	return (
 		<div style={{ fontFamily: SANS, color: PAL.ink }}>
 			<style>{CSS}</style>
-			<PaperBackdrop><ArchWindow stage={st} layer="back" />{canvas}</PaperBackdrop>
-			<div className="pointer-events-none fixed inset-0 z-[5] overflow-hidden"><ArchWindow stage={st} layer="front" /></div>
+			{/* the window sits behind the particles, so they always fly into it from the front */}
+			<PaperBackdrop><AppWindow stage={st} list={list} />{canvas}</PaperBackdrop>
 			{mode === 'home'
 				? <HomeLayer st={st} list={list} loading={loading} />
 				: <ProjectsLayer st={st} list={list} />}
@@ -170,14 +170,9 @@ function HomeLayer({ st, list, loading }) {
 	useEffect(() => {
 		const inWindow = (x, y) => {
 			const cur = Math.round(posRef.current)
-			if (Math.abs(posRef.current - cur) > 0.2 || scenesRef.current[cur]?.type !== 'work') return false
-			const vw = window.innerWidth, vh = window.innerHeight
-			const H = 2 * 9 * Math.tan((22.5 * Math.PI) / 180), W = (H * vw) / vh // world size visible at z = 0
-			const vfit = Math.min(1, W / (vh > vw ? 6.2 : 9))
-			const p = PRESETS.work
-			const u = (vfit * ARCH.scale * vh) / H / 100 // px per arch unit
-			const dx = x - vw / 2, dy = y - vh * (0.5 - p.offsetY / H)
-			return Math.abs(dx) < (ARCH.hw + 30) * u && dy > -(ARCH.top + 30) * u && dy < (ARCH.bottom + 60) * u
+			const L = st.lay
+			if (!L || Math.abs(posRef.current - cur) > 0.2 || scenesRef.current[cur]?.type !== 'work') return false
+			return Math.abs(x - L.cx) < WINDOW.card * L.P && y > L.cy - (L.hh / 2 + WINDOW.top) * L.P && y < L.cy + (L.hh / 2 + WINDOW.bottom) * L.P
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inWindow(e.clientX, e.clientY) ? 'pointer' : '' }
@@ -189,7 +184,7 @@ function HomeLayer({ st, list, loading }) {
 			window.removeEventListener('click', click)
 			document.body.style.cursor = ''
 		}
-	}, [])
+	}, [st])
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]

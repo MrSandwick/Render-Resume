@@ -52,17 +52,9 @@ export const CSS = `
 .cbox:hover .bl { transform: translate(-4px,4px) } .cbox:hover .br { transform: translate(4px,4px) }
 .carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
-/* Work window (blueprint): data pulses along the cables, connector LEDs, twinkling crosshairs, glinting crystals */
-@keyframes bpflow { from { stroke-dashoffset: 234 } to { stroke-dashoffset: 0 } }
-.bp-flow { animation: bpflow 3.2s linear infinite; }
-@keyframes bpled { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
-.bp-led { animation: bpled 2.4s ease-in-out infinite; }
-.bp-tw { animation: bpled 3.6s ease-in-out infinite; }
-@keyframes bpglint { 0%, 80%, 100% { filter: none } 88% { filter: brightness(1.18) } }
-.bp-glint { animation: bpglint 6s ease-in-out infinite; }
-@keyframes bpspin { to { stroke-dashoffset: -48 } }
-.bp-spin { animation: bpspin 4s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .bp-flow, .bp-led, .bp-tw, .bp-glint, .bp-spin { animation: none } }
+/* Work window: the prompt's block cursor */
+@keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
+.aw-cursor { animation: awblink 1.05s steps(1) infinite; }
 :is(button, a, input, textarea):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .mlink, .prow .ptitle, .prow .parrow { transition: none !important; } }
 `

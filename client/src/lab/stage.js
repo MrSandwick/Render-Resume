@@ -34,6 +34,7 @@ export function morphTo(st, to, preset, { dur = 1.1, scatter = 0 } = {}) {
 }
 
 export function stepStage(st, dt) {
+	applyLayout(st)
 	st.prog = Math.min(1, st.prog + dt / st.dur)
 	const m = smooth(0, 1, st.prog)
 	st.mix.current = m
@@ -52,7 +53,33 @@ export const weightOf = (st, key) => (st.a === key ? 1 - st.mix.current : 0) + (
 
 export const keyOf = (list, i) => (list.length ? `p:${list[((i % list.length) + list.length) % list.length].id}` : 'workshard')
 
-// the Work window (archwindow.jsx), in the crystal's local units x100 with the crystal centre at 0: inner half-width,
-// how far the arch rises above the centre, where the straight sides end, the bottom point, the waterline
-// scale: the window's own size (world units per 100 arch units, like a preset scale); the crystal is smaller inside it
-export const ARCH = { hw: 190, top: 400, bottom: 430, horizon: 70, scale: 0.38 }
+export const H_WORLD = 2 * 9 * Math.tan((22.5 * Math.PI) / 180) // world height visible at z = 0 (camera at 9, fov 45)
+const CRYSTAL_H = 4.8 // a project crystal's height in its local units
+
+// The Work window (appwindow.jsx), in SVG units with the origin at the centre of its content area, where the crystal
+// stands: content half-width, content height (landscape / portrait), title bar above and prompt bar below it.
+export const WINDOW = { hw: 470, hhLand: 540, hhPort: 880, top: 84, bottom: 104, card: 500 }
+
+// Fit the window into the space under the Work copy, then size and place the crystal to stand in its content area.
+export function workLayout(vw, vh) {
+	const portrait = vh > vw
+	const hh = portrait ? WINDOW.hhPort : WINDOW.hhLand
+	const cardH = hh + WINDOW.top + WINDOW.bottom
+	const top = vh * (portrait ? 0.39 : 0.34), bottom = vh * (portrait ? 0.955 : 0.955)
+	const P = Math.min((bottom - top) / cardH, (vw * (portrait ? 0.92 : 0.6)) / (WINDOW.card * 2)) // px per SVG unit
+	const cardTop = top + (bottom - top - cardH * P) / 2
+	const cx = vw / 2, cy = cardTop + (WINDOW.top + hh / 2) * P
+	const vfit = Math.min(1, (H_WORLD * vw) / vh / (portrait ? 6.2 : 9))
+	const crystalPx = hh * P * 0.64
+	return { portrait, hh, P, cx, cy, scale: (crystalPx * H_WORLD) / (CRYSTAL_H * vfit * vh), offsetY: (0.5 - cy / vh) * H_WORLD }
+}
+
+// keep the work and carousel presets in step with the screen (the morph reads presets live)
+function applyLayout(st) {
+	const L = workLayout(window.innerWidth, window.innerHeight)
+	st.lay = L
+	PRESETS.work.scale = L.scale
+	PRESETS.work.offsetY = L.offsetY
+	PRESETS.work.dot = Math.min(1, Math.max(0.5, L.scale / 0.6))
+	PRESETS.carousel.scale = L.portrait ? 1.05 : 0.68
+}
