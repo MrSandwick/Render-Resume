@@ -203,7 +203,7 @@ function HomeLayer({ st, list, loading }) {
 	const curScene = scenes[cur]
 	const at = (t) => scenes.findIndex((x) => x.type === t)
 	const workAt = at('work')
-	const links = list.length ? [{ label: 'Work', active: curScene.type === 'work', onClick: () => (cur === workAt ? flyIn() : navigate('/lab/projects')) }] : []
+	const links = list.length ? [{ label: 'Work', note: list.length === 1 ? 'One project' : `All ${list.length} projects`, active: curScene.type === 'work', onClick: () => (cur === workAt ? flyIn() : navigate('/lab/projects')) }] : []
 	const panel = (sc) => {
 		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(workAt)} />
 		if (sc.type === 'about') return <AboutPanel />

@@ -37,8 +37,6 @@ export const CSS = `
 .nlink:hover::after, .nlink[aria-current='true']::after { transform: scaleX(1); }
 .tag { transition: border-color .3s, color .3s, transform .3s; }
 .tag:hover { border-color: #b8431f !important; color: #b8431f !important; transform: translateY(-1px); }
-.mlink { transition: transform .4s cubic-bezier(.2,.8,.2,1), color .3s; }
-.mlink:hover { transform: translateX(8px); }
 /* projects page rows: the title slides and turns terracotta, the arrow slides in */
 .prow .ptitle { transition: transform .5s cubic-bezier(.2,.8,.2,1), color .3s; }
 .prow:hover .ptitle, .prow:focus-visible .ptitle, .prow[data-sel='true'] .ptitle { transform: translateX(12px); color: #b8431f; }
@@ -52,22 +50,37 @@ export const CSS = `
 .cbox:hover .bl { transform: translate(-4px,4px) } .cbox:hover .br { transform: translate(4px,4px) }
 .carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
-/* mobile menu: a circle of paper grows out of the button, rows rise out of their masks, hairlines draw in */
-.mnav { visibility: hidden; clip-path: circle(0px at var(--ox) var(--oy)); transition: clip-path .55s cubic-bezier(.7,0,.2,1), visibility 0s linear .55s; }
-.mnav[data-open='true'] { visibility: visible; clip-path: circle(150vmax at var(--ox) var(--oy)); transition: clip-path .9s cubic-bezier(.65,0,.15,1), visibility 0s; }
-.mrow { position: relative; overflow: hidden; }
-.mrow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(34,37,30,.2); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
-.mnav[data-open='true'] .mrow::before { transform: scaleX(1); transition: transform .9s cubic-bezier(.7,0,.2,1) calc(260ms + var(--i) * 70ms); }
-.mrow .mt { display: inline-block; transform: translateY(112%); transition: transform .3s ease; }
-.mnav[data-open='true'] .mrow .mt { transform: none; transition: transform .85s cubic-bezier(.16,.84,.24,1) calc(300ms + var(--i) * 70ms); }
-.mrow .mn { opacity: 0; transition: opacity .2s; }
-.mnav[data-open='true'] .mrow .mn { opacity: 1; transition: opacity .6s ease calc(420ms + var(--i) * 70ms); }
-.mrow .ma { margin-left: auto; opacity: 0; transform: translateX(-10px); transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
-.mlink:hover .ma, .mlink:active .ma { opacity: 1; transform: none; }
+/* mobile menu: a terracotta circle grows out of the button with the paper sheet chasing it; rows rise out of their
+   masks, hairlines and arrows draw in. A tapped row leans italic while the others step back, then the sheet closes. */
+.mwipe, .mnav { --at: calc(100% - 3.6rem) 2.1rem; visibility: hidden; clip-path: circle(0px at var(--at)); }
+.mnav { transition: clip-path .5s cubic-bezier(.7,0,.2,1), visibility 0s linear .5s; }
+.mwipe { transition: clip-path .5s cubic-bezier(.7,0,.2,1) .1s, visibility 0s linear .6s; }
+.mwipe[data-open='true'], .mnav[data-open='true'] { visibility: visible; clip-path: circle(150vmax at var(--at)); }
+.mwipe[data-open='true'] { transition: clip-path .85s cubic-bezier(.6,0,.2,1), visibility 0s; }
+.mnav[data-open='true'] { transition: clip-path .85s cubic-bezier(.6,0,.2,1) .13s, visibility 0s; }
+.mrow { position: relative; transition: opacity .25s ease; }
+.mrow + .mrow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(34,37,30,.2); transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
+.mnav[data-open='true'] .mrow::before { transform: scaleX(1); transition: transform .9s cubic-bezier(.7,0,.2,1) calc(330ms + var(--i) * 80ms); }
+.mmask { display: block; overflow: hidden; padding-right: .2em; }
+.mt { display: block; font-size: clamp(44px, min(17vw, 10vh), 92px); line-height: 1.16; letter-spacing: -.035em; transform: translateY(110%) rotate(5deg); transform-origin: 0 100%; transition: transform .3s ease; }
+.mnav[data-open='true'] .mt { transform: none; transition: transform .95s cubic-bezier(.16,.84,.24,1) calc(360ms + var(--i) * 80ms); }
+.mnote { display: block; margin-top: .1rem; opacity: 0; transition: opacity .2s; }
+.mnav[data-open='true'] .mnote { opacity: 1; transition: opacity .6s ease calc(620ms + var(--i) * 80ms); }
+.ma { flex: none; overflow: visible; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.ma path { stroke-dasharray: 1 2; stroke-dashoffset: 1.05; transition: stroke-dashoffset .2s ease; }
+.mnav[data-open='true'] .ma path { stroke-dashoffset: 0; transition: stroke-dashoffset .5s cubic-bezier(.7,0,.2,1) calc(600ms + var(--i) * 80ms); }
+.mnav[data-open='true'] .ma path + path { transition-delay: calc(900ms + var(--i) * 80ms); transition-duration: .3s; }
+.mdot { flex: none; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; transform: scale(0); transition: transform .2s ease; }
+.mnav[data-open='true'] .mdot { transform: scale(1); transition: transform .6s cubic-bezier(.2,.8,.2,1) calc(700ms + var(--i) * 80ms); }
+.mnav[data-picked='true'] .mrow { opacity: .22; }
+.mnav .mrow[data-picked='true'] { opacity: 1; }
+.mrow[data-picked='true'] .mt { font-style: italic !important; color: #b8431f; }
+.mrow[data-picked='true'] .ma { transform: translateX(8px); color: #b8431f; }
 .mfade { opacity: 0; transform: translateY(14px); transition: opacity .25s, transform .25s; }
-.mnav[data-open='true'] .mfade { opacity: 1; transform: none; transition: opacity .7s ease calc(300ms + var(--i) * 70ms), transform .8s cubic-bezier(.16,.84,.24,1) calc(300ms + var(--i) * 70ms); }
+.mnav[data-open='true'] .mfade { opacity: 1; transform: none; transition: opacity .7s ease calc(400ms + var(--i) * 80ms), transform .8s cubic-bezier(.16,.84,.24,1) calc(400ms + var(--i) * 80ms); }
 /* the menu button: two lines that cross into an X, and a label that rolls over */
-.mbtn { display: inline-flex; align-items: center; gap: .55rem; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .4s; }
+/* no display here: it would beat the md:hidden class and show the button on desktop */
+.mbtn { gap: .55rem; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .4s; }
 .mbtn:active { transform: scale(.94); }
 .mbtn[aria-expanded='true'] { background: #b8431f !important; }
 .mbtn .bars { position: relative; width: 14px; height: 8px; flex: none; }
@@ -82,7 +95,7 @@ export const CSS = `
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }
 :is(button, a, input, textarea):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
-@media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .mlink, .prow .ptitle, .prow .parrow, .mnav, .mrow::before, .mrow .mt, .mrow .mn, .mrow .ma, .mfade, .mbtn, .mbtn .bars i, .mbtn .lbl span { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .prow .ptitle, .prow .parrow, .mwipe, .mnav, .mrow, .mrow::before, .mt, .mnote, .ma, .ma path, .mdot, .mfade, .mbtn, .mbtn .bars i, .mbtn .lbl span { transition: none !important; } }
 `
 // paper grain: inline SVG noise, no external asset
 export const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")"

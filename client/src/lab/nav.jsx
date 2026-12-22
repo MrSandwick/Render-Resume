@@ -3,10 +3,13 @@
 //   links: [{ label, onClick, active, subs?: [{ label, onClick }] }], cta: { label, onClick }
 import { useEffect, useRef, useState } from 'react'
 import { CONTACTS } from '../db/contactData.js'
-import { PAL, PROFILE, RESET, SERIF, pad } from './scenes.js'
+import { PAL, PROFILE, RESET, SERIF } from './scenes.js'
+
+const PICK_MS = 340 // how long a tapped row plays its answer before the menu closes
 
 export function SiteNav({ links, cta, onHome }) {
 	const [open, setOpen] = useState(false)
+	const [picked, setPicked] = useState(-1) // the row just tapped
 	const btn = useRef(null)
 	const first = useRef(null)
 
@@ -14,16 +17,27 @@ export function SiteNav({ links, cta, onHome }) {
 		if (!open) return
 		const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus() } }
 		window.addEventListener('keydown', onKey)
+		// the menu is for phones only: growing past the md breakpoint closes it (and frees the page scroll)
+		const wide = window.matchMedia('(min-width: 48rem)')
+		const onWide = () => { if (wide.matches) setOpen(false) }
+		wide.addEventListener('change', onWide)
 		document.body.style.overflow = 'hidden'
 		first.current?.focus()
 		return () => {
 			window.removeEventListener('keydown', onKey)
+			wide.removeEventListener('change', onWide)
 			document.body.style.overflow = ''
 		}
 	}, [open])
 
-	const run = (fn) => () => { setOpen(false); fn() }
-	const rows = [{ label: 'Home', onClick: onHome }, ...links, { ...cta, cta: true }] // Home first, the call to action last
+	const run = (fn, k) => () => {
+		if (picked >= 0) return // one tap at a time
+		const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		setPicked(k)
+		setTimeout(() => { setPicked(-1); setOpen(false); fn() }, calm ? 0 : PICK_MS)
+	}
+	// Home first, the call to action last
+	const rows = [{ label: 'Home', note: 'Who I am', onClick: onHome }, ...links.filter((l) => l.label !== 'Home'), { ...cta, note: 'Send me a message', cta: true }]
 
 	return (
 		<>
@@ -49,42 +63,42 @@ export function SiteNav({ links, cta, onHome }) {
 
 			{/* mobile menu */}
 			<button ref={btn} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
-				className="mbtn fixed right-6 top-5 z-50 text-[13px] font-medium md:hidden"
+				className="mbtn fixed right-6 top-5 z-50 inline-flex items-center text-[13px] font-medium md:hidden"
 				style={{ ...RESET, padding: '0.45rem 0.85rem', borderRadius: 6, background: PAL.ink, color: PAL.paper }}>
 				<span className="bars" aria-hidden="true"><i /><i /></span>
 				<span className="lbl" aria-hidden="true"><span>Menu</span><span>Close</span></span>
 			</button>
-			<nav id="site-menu" aria-label="Main" inert={!open} data-open={open}
-				className="mnav fixed inset-0 z-40 flex flex-col px-6 pb-8 pt-32 md:hidden"
-				style={{ '--ox': 'calc(100% - 3.6rem)', '--oy': '2.1rem', background: PAL.paper }}>
-								<ul>
+			<div className="mwipe fixed inset-0 z-40 md:hidden" aria-hidden="true" data-open={open} style={{ background: PAL.accent }} />
+			<nav id="site-menu" aria-label="Main" inert={!open} data-open={open} data-picked={picked >= 0}
+				className="mnav fixed inset-0 z-40 flex flex-col overflow-y-auto px-6 pb-8 pt-24 md:hidden" style={{ background: PAL.paper }}>
+				<ul>
 					{rows.map((it, k) => (
-						<li key={it.label} className="mrow" style={{ '--i': k }}>
-							<button ref={k === 0 ? first : null} onClick={run(it.onClick)} className="mlink flex w-full items-baseline gap-4 py-5 text-left"
-								aria-current={it.active ? 'page' : undefined}
-								style={{ ...RESET, color: it.cta ? PAL.accent : it.active ? PAL.ink : PAL.muted }}>
-								<span className="mn text-[12px] tabular-nums">{pad(k + 1)}</span>
-								<span className="mt text-[56px] leading-[1.14]" style={{ fontFamily: SERIF, letterSpacing: '-0.03em', fontStyle: it.active ? 'italic' : 'normal' }}>{it.label}</span>
-								<span className="ma text-[22px]" aria-hidden="true">{it.active ? '●' : '→'}</span>
+						<li key={it.label} className="mrow" style={{ '--i': k }} data-picked={picked === k}>
+							<button ref={k === 0 ? first : null} onClick={run(it.onClick, k)} className="mlink flex w-full items-center justify-between gap-4 text-left"
+								aria-current={it.active ? 'page' : undefined} style={{ ...RESET, padding: 'clamp(0.9rem, 2.8vh, 1.6rem) 0', color: it.cta ? PAL.accent : PAL.ink }}>
+								<span>
+									<span className="mmask"><span className="mt" style={{ fontFamily: SERIF, fontStyle: it.active ? 'italic' : 'normal' }}>{it.label}</span></span>
+									{(it.note || it.active) && <span className="mnote text-[14px]" style={{ color: PAL.muted }}>{it.note || 'You are here'}</span>}
+								</span>
+								{it.active
+									? <span className="mdot" aria-hidden="true" style={{ background: PAL.accent }} />
+									: (
+										<svg className="ma" viewBox="0 0 28 16" width="28" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+											<path pathLength="1" d="M0 8H27" /><path pathLength="1" d="M20 1L27 8L20 15" />
+										</svg>
+									)}
 							</button>
-							{it.subs?.length > 0 && (
-								<ul className="mb-3 ml-9 space-y-1">
-									{it.subs.map((sub) => (
-										<li key={sub.label}>
-											<button onClick={run(sub.onClick)} className="text-[14px]" style={{ ...RESET, color: PAL.muted }}>{sub.label}</button>
-										</li>
-									))}
-								</ul>
-							)}
 						</li>
 					))}
 				</ul>
-				<div className="mfade mt-auto flex gap-6 text-[14px]" style={{ '--i': rows.length }}>
-					{CONTACTS.map((c) => (
-						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className="ulink" style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
-					))}
+				<div className="mt-auto pt-10">
+					<p className="mfade max-w-[16rem] text-[14px] leading-relaxed" style={{ '--i': rows.length, color: PAL.muted }}>{PROFILE.status}</p>
+					<div className="mfade mt-4 flex flex-wrap gap-x-6 gap-y-3 text-[15px]" style={{ '--i': rows.length + 1 }}>
+						{CONTACTS.map((c) => (
+							<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className="ulink" style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
+						))}
+					</div>
 				</div>
-				<p className="mfade mt-6 max-w-[16rem] text-[12px] leading-relaxed" style={{ '--i': rows.length + 1, color: PAL.muted }}>{PROFILE.status}</p>
 			</nav>
 		</>
 	)
