@@ -1,25 +1,22 @@
 // Scene timeline + static copy + shared type styles for the scroll page.
 // Kept in .js so the component files only export components (fast refresh).
 
-// Intro, about, the featured projects (a shard each, click to open), a "more" scene pointing at the projects page,
-// then contact. `moreCount` is how many projects live only on that page.
-export function buildScenes(featured = [], moreCount = 0) {
-	const list = [
+// Intro, about, one Work scene (a cluster of crystals; it leads to the projects page) and contact.
+// `count` is how many projects there are, for the link text.
+export function buildScenes(count = 0) {
+	return [
 		{ id: 'intro', type: 'intro', label: 'Home', shape: 'mark', preset: 'calm' },
 		{ id: 'about', type: 'about', label: 'About', shape: 'globe', preset: 'orbit' },
+		{ id: 'work', type: 'work', label: 'Work', shape: 'crystals', preset: 'work', count },
+		{ id: 'contact', type: 'contact', label: 'Contact', shape: 'tower', preset: 'signal' },
 	]
-	featured.forEach((p, n) => list.push({
-		id: `p-${p.id}`, type: 'project', label: p.title, shape: `proj-${p.id}`, preset: 'shard', project: p, n,
-	}))
-	if (moreCount > 0) list.push({ id: 'more', type: 'more', label: 'All projects', shape: 'clusters', preset: 'more', count: moreCount })
-	list.push({ id: 'contact', type: 'contact', label: 'Contact', shape: 'tower', preset: 'signal' })
-	return list
 }
 
 export const PROFILE = {
 	name: 'Baatyrbek Turatov',
 	role: 'Full-stack developer',
 	status: 'Open to internships and collaborations.',
+	areas: ['Full-stack', 'DevOps', 'Networking', 'Mobile', 'Machine learning'],
 	bio: [
 		'Senior at National Louis University, finishing a B.S. in Computer Science & Information Systems. I am a full-stack developer who likes owning a project end to end, from the interface to the infrastructure it runs on.',
 		'My work spans web and mobile apps, DevOps and cloud-native infrastructure, networking, and applied machine learning. I care about software that is precise under the hood and a pleasure to use.',

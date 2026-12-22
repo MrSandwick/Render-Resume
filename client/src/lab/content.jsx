@@ -79,50 +79,16 @@ export function AboutPanel() {
 	)
 }
 
-export function ProjectHud({ project: p, n, total, onOpen, onAll, allCount }) {
-	const year = (p.date?.start || p.dateLabel || '').slice(0, 4)
+export function WorkPanel({ count, onAll }) {
 	return (
-		<>
-			{/* left: the project number and title; the object sits between the two columns */}
-			<div className="absolute left-6 top-[11%] max-w-[18rem] md:left-[5%] md:top-auto md:bottom-[12%] md:max-w-[23rem]">
-				<Haze />
-				<Label>(02) — Selected work</Label>
-				<Rv i={1} className="mt-1 text-[56px] leading-none md:text-[150px]" style={{ ...serif, color: 'rgba(34,37,30,0.13)' }}>{pad(n + 1)}</Rv>
-				<Rv as="h2" i={2} className="mt-2 text-[28px] leading-[1.05] md:-mt-2 md:text-[50px]" style={serif}>{p.title}</Rv>
-			</div>
-			{/* right: what it is, the stack, and the way in */}
-			<div className="absolute bottom-16 left-6 right-6 md:bottom-[12%] md:left-auto md:right-[5%] md:w-[19rem]">
-				<Haze />
-				<Rv as="p" i={3} className={`line-clamp-2 md:line-clamp-5 ${body}`} style={{ color: PAL.muted }}>{p.description}</Rv>
-				<Rv as="p" i={4} className="mt-3 hidden text-[13px] md:block" style={{ color: PAL.muted }}>
-					{[year, ...(p.skills || []).slice(0, 4)].filter(Boolean).join(' · ')}
-				</Rv>
-				<Rv i={5} className="mt-5 flex items-center gap-4">
-					<Pill onClick={onOpen}>Open project</Pill>
-					<span className="text-[12px]" style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
-					</Rv>
-					{allCount > total && (
-						<Rv as="button" i={6} onClick={onAll} className="ulink mt-4 text-[13px]" style={{ ...RESET, color: PAL.muted }}>
-							All {allCount} projects →
-						</Rv>
-					)}
-			</div>
-		</>
-	)
-}
-
-export function MorePanel({ count, onAll }) {
-	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
 			<Haze />
-			<Label>(02) — More work</Label>
-			<Rv as="h2" i={1} className="mt-3 text-[34px] leading-[1.04] md:text-[56px]" style={serif}>
-				{count} more <Accent>projects</Accent> in the archive.
+			<Label>(02) — Work</Label>
+			<Rv as="h2" i={1} className="mt-3 text-[30px] leading-[1.08] md:text-[42px]" style={serif}>
+				Built across <Accent>the stack.</Accent>
 			</Rv>
-			<Rv as="p" i={2} className={`mt-4 ${body}`} style={{ color: PAL.muted }}>
-				Web, mobile, infrastructure, networking and machine learning. The full list has its own page.
-			</Rv>
-			<Rv i={3} className="mt-6"><Pill onClick={onAll}>See all projects</Pill></Rv>
+			<Rv as="p" i={2} className={`mt-4 ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
+			<Rv i={3} className="mt-6"><Pill onClick={onAll}>{count ? `All ${count} projects` : 'All projects'}</Pill></Rv>
 		</div>
 	)
 }

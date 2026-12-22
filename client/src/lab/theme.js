@@ -1,5 +1,5 @@
 // Shared look for the lab pages: self-hosted fonts, global CSS (reveals, buttons, links), paper grain, particle
-// colours, and how the featured projects are chosen. Kept in .js so component files only export components.
+// colours. Kept in .js so component files only export components.
 import '@fontsource-variable/fraunces/opsz.css'
 import '@fontsource-variable/fraunces/opsz-italic.css'
 import '@fontsource-variable/geist'
@@ -52,16 +52,3 @@ export const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.or
 export const EMBLEM = { front: PAL.accent, back: '#5e2412', frost: PAL.paper }
 export const FX = { ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper }
 export const shortTitle = (t) => t.split(/\s[—–]\s|:\s/)[0]
-
-// Home shows three projects; the rest live on the projects page. VITE_FEATURED (a Docker build arg, ids in
-// priority order) picks them; without it the first three are used.
-const FEATURED = (import.meta.env.VITE_FEATURED || '').split(',').map((f) => f.trim().toLowerCase()).filter(Boolean)
-export const FEATURED_COUNT = 3
-export function featuredOf(projects) {
-	if (FEATURED.length) {
-		const keys = (p) => [p.id, p.slug, p.title].map((v) => String(v || '').toLowerCase())
-		const hit = [...new Set(FEATURED.map((f) => projects.find((p) => keys(p).includes(f))).filter(Boolean))]
-		if (hit.length) return hit.slice(0, FEATURED_COUNT)
-	}
-	return projects.slice(0, FEATURED_COUNT)
-}

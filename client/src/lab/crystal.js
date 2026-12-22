@@ -66,3 +66,47 @@ export function sampleShard(seed) {
 	while (i < COUNT) want(false)
 	return out
 }
+
+// The home page's Work scene: a handful of small shards packed close together, like a geode broken open. One larger
+// shard sits in the middle; the rest are placed around it and pushed apart until they just touch.
+export function sampleCrystalCluster(n = 8, seed = 'work') {
+	const r = rng(hash(seed))
+	const items = []
+	for (let k = 0; k < n; k++) {
+		const u = r() * 2 - 1, t = r() * Math.PI * 2, q = Math.sqrt(1 - u * u), d = k ? 1.1 + r() * 0.5 : 0
+		items.push({
+			s: k ? 0.2 + r() * 0.15 : 0.38,
+			x: q * Math.cos(t) * d * 1.2, y: u * d * 0.9, z: q * Math.sin(t) * d * 0.7,
+			rx: (r() - 0.5) * 0.7, ry: r() * Math.PI * 2, rz: (r() - 0.5) * 1.4,
+		})
+	}
+	const rad = (it) => it.s * 2.1 // rough half-size of a scaled shard
+	for (let pass = 0; pass < 80; pass++) {
+		for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+			const A = items[a], B = items[b]
+			const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.hypot(dx, dy, dz) || 1e-3
+			const min = (rad(A) + rad(B)) * 0.92
+			if (d >= min) continue
+			const f = (min - d) / d
+			if (a === 0) { B.x += dx * f; B.y += dy * f; B.z += dz * f } // the centre shard stays put
+			else { A.x -= dx * f / 2; A.y -= dy * f / 2; A.z -= dz * f / 2; B.x += dx * f / 2; B.y += dy * f / 2; B.z += dz * f / 2 }
+		}
+	}
+	const mx = items.reduce((p, it) => p + it.x, 0) / n, my = items.reduce((p, it) => p + it.y, 0) / n
+	const out = new Float32Array(COUNT * 3)
+	const per = Math.floor(COUNT / n)
+	let o = 0
+	items.forEach((it, k) => {
+		const src = sampleShard(`${seed}-${k}`) // its first 90% is the shell, so the head of the array is enough
+		const take = k === n - 1 ? COUNT - o : per
+		const [cx, sx] = [Math.cos(it.rx), Math.sin(it.rx)], [cy, sy] = [Math.cos(it.ry), Math.sin(it.ry)], [cz, sz] = [Math.cos(it.rz), Math.sin(it.rz)]
+		for (let i = 0; i < take; i++, o++) {
+			let x = src[i * 3] * it.s, y = src[i * 3 + 1] * it.s, z = src[i * 3 + 2] * it.s
+			;[y, z] = [y * cx - z * sx, y * sx + z * cx]
+			;[x, z] = [x * cy + z * sy, -x * sy + z * cy]
+			;[x, y] = [x * cz - y * sz, x * sz + y * cz]
+			out[o * 3] = x + it.x - mx; out[o * 3 + 1] = y + it.y - my; out[o * 3 + 2] = z + it.z
+		}
+	})
+	return out
+}

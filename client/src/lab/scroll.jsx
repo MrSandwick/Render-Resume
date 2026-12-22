@@ -1,6 +1,5 @@
 // Home page: one persistent canvas; scroll picks the shape pair, the morph amount and the physics preset.
-// Scenes are intro, about, three featured projects (click the shard to fly in and open its page), a pointer to the
-// full projects page, and contact. Warm paper and ink; particles drawn as ink with a terracotta glow.
+// Scenes are intro, about, work (a crystal cluster: click it to fly in and land on the projects page), and contact. Warm paper and ink; particles drawn as ink with a terracotta glow.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
@@ -8,13 +7,12 @@ import { Particles } from './particles.jsx'
 import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
 import { PaperBackdrop } from './backdrop.jsx'
-import { AboutPanel, ContactPanel, IntroPanel, MorePanel, ProjectHud, ProjectPage } from './content.jsx'
+import { AboutPanel, ContactPanel, IntroPanel, WorkPanel } from './content.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
-import { sampleShard } from './crystal.js'
-import { Emblems } from './emblem.jsx'
+import { sampleCrystalCluster } from './crystal.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
-import { CSS, EMBLEM, FX, featuredOf, shortTitle } from './theme.js'
+import { CSS, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
 
 const smooth = (a, b, x) => {
@@ -29,19 +27,11 @@ export default function ScrollLab() {
 	const navigate = useNavigate()
 	const projects = useProjects()
 	const all = projects.data
-	const featured = useMemo(() => featuredOf(all), [all])
-	// one shard shape per featured project; added to the shared shape table (idempotent) before the scenes refer to them
-	useMemo(() => {
-		for (const p of featured) {
-			const k = `proj-${p.id}`
-			if (!base[k]) base[k] = sampleShard(p.id)
-		}
-	}, [base, featured])
-	const scenes = useMemo(() => buildScenes(featured, all.length - featured.length), [featured, all.length])
+	if (!base.crystals) base.crystals = sampleCrystalCluster() // built once, kept on the shared shape table
+	const scenes = useMemo(() => buildScenes(all.length), [all.length])
 	const scenesRef = useRef(scenes)
 	scenesRef.current = scenes
 	const last = scenes.length - 1
-	const projScenes = useMemo(() => scenes.map((s, i) => ({ s, i })).filter((x) => x.s.type === 'project'), [scenes])
 
 	const mixRef = useRef(0)
 	const fromRef = useRef(0) // scene the object is morphing from
@@ -49,12 +39,9 @@ export default function ScrollLab() {
 	const posRef = useRef(0)
 	const paramsRef = useRef({ ...PRESETS.calm })
 	const [pos, setPos] = useState(0) // scroll position in scene units
-	const [zoomed, setZoomed] = useState(false) // camera is flying into (or sitting inside) a project
-	const [page, setPage] = useState({ n: null, open: false }) // index into projScenes; stays mounted while it fades out
-	const pageRef = useRef(page)
-	pageRef.current = page
+	const [zoomed, setZoomed] = useState(false) // camera is flying into the crystals on the way to the projects page
 	const timer = useRef(0)
-	const openAtRef = useRef(null)
+	const flyRef = useRef(null)
 	const focusRef = useRef({ amt: 0, target: 0 }) // click-to-zoom camera state, eased inside Particles
 	const [fx, setFx] = useState({ ...FX })
 	const [showFx, setShowFx] = useState(false)
@@ -121,23 +108,21 @@ export default function ScrollLab() {
 		if (i > 0) requestAnimationFrame(() => goTo(i, 'auto'))
 	}, [projects.loading, scenes])
 
-	// the shard under the cursor is a click target: pointer cursor on hover, click opens its page
+	// the crystal cluster is a click target: pointer cursor on hover, click flies in and opens the projects page
 	useEffect(() => {
-		const inShard = (x, y) => {
-			const sc = scenesRef.current
+		const inCluster = (x, y) => {
 			const cur = Math.round(posRef.current)
-			if (Math.abs(posRef.current - cur) > 0.2 || sc[cur]?.type !== 'project') return false
-			const portrait = window.innerHeight > window.innerWidth
-			const hw = portrait ? window.innerWidth * 0.24 : window.innerHeight * 0.2
-			const hh = window.innerHeight * (portrait ? 0.17 : 0.29)
-			return Math.abs(x - window.innerWidth / 2) < hw && Math.abs(y - window.innerHeight * 0.5) < hh
+			if (Math.abs(posRef.current - cur) > 0.2 || scenesRef.current[cur]?.type !== 'work') return false
+			const vw = window.innerWidth, vh = window.innerHeight, portrait = vh > vw
+			const H = 2 * 9 * Math.tan((22.5 * Math.PI) / 180), W = (H * vw) / vh // world size visible at z = 0
+			const vfit = Math.min(1, W / (portrait ? 6.2 : 9))
+			const p = PRESETS.work
+			const cx = vw * (0.5 + (portrait ? 0 : p.offsetX * vfit) / W), cy = vh * (0.5 - p.offsetY / H)
+			return Math.hypot(x - cx, y - cy) < (2.1 * vfit * p.scale * vh) / H
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
-		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inShard(e.clientX, e.clientY) ? 'pointer' : '' }
-		const click = (e) => {
-			if (blocked(e.target) || !inShard(e.clientX, e.clientY)) return
-			openAtRef.current(scenesRef.current[Math.round(posRef.current)].n)
-		}
+		const move = (e) => { document.body.style.cursor = !blocked(e.target) && inCluster(e.clientX, e.clientY) ? 'pointer' : '' }
+		const click = (e) => { if (!blocked(e.target) && inCluster(e.clientX, e.clientY)) flyRef.current() }
 		window.addEventListener('pointermove', move)
 		window.addEventListener('click', click)
 		return () => {
@@ -147,31 +132,14 @@ export default function ScrollLab() {
 		}
 	}, [])
 
-	// fly the camera into the object, then fade the project page in over it
-	const openAt = useCallback((n) => {
+	// fly the camera into the crystals, then hand over to the projects page
+	const flyToAll = useCallback(() => {
 		clearTimeout(timer.current)
 		focusRef.current.target = 1
 		setZoomed(true)
-		timer.current = setTimeout(() => setPage({ n, open: true }), 700)
-	}, [])
-	openAtRef.current = openAt
-
-	const closePage = useCallback(() => {
-		clearTimeout(timer.current)
-		focusRef.current.target = 0
-		setZoomed(false)
-		setPage((pg) => ({ ...pg, open: false }))
-		timer.current = setTimeout(() => setPage({ n: null, open: false }), 480)
-	}, [])
-
-	const stepPage = useCallback((d) => {
-		const n = pageRef.current.n
-		if (n == null) return
-		const k = Math.min(projScenes.length - 1, Math.max(0, n + d))
-		if (k === n) return
-		goTo(projScenes[k].i, 'auto') // keep the scene behind the page in step
-		setPage({ n: k, open: true })
-	}, [projScenes])
+		timer.current = setTimeout(() => navigate('/lab/projects'), 750)
+	}, [navigate])
+	flyRef.current = flyToAll
 
 	useEffect(() => () => clearTimeout(timer.current), [])
 	// no scrolling away while the camera is flying in or a page is open
@@ -196,11 +164,9 @@ export default function ScrollLab() {
 
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
-			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef} onFrame={onFrame} fade={fade} camRef={camRef}>
-				<Emblems scenes={scenes} fromRef={fromRef} toRef={toRef} mixRef={mixRef} colors={EMBLEM} />
-			</Particles>
+			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef} onFrame={onFrame} fade={fade} camRef={camRef} />
 		</Canvas>
-	), [base, scenes, shapeA, shapeB, onFrame, fade])
+	), [base, shapeA, shapeB, onFrame, fade])
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]
@@ -208,13 +174,12 @@ export default function ScrollLab() {
 	const at = (t) => scenes.findIndex((x) => x.type === t)
 	const links = [
 		{ label: 'About', active: curScene.type === 'about', onClick: () => goTo(at('about')) },
-		...(all.length ? [{ label: 'Work', active: curScene.type === 'project' || curScene.type === 'more', onClick: toAll }] : []),
+		...(all.length ? [{ label: 'Work', active: curScene.type === 'work', onClick: toAll }] : []),
 	]
 	const panel = (sc) => {
-		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(projScenes[0]?.i ?? 1)} />
+		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(at('work'))} />
 		if (sc.type === 'about') return <AboutPanel />
-		if (sc.type === 'project') return <ProjectHud project={sc.project} n={sc.n} total={projScenes.length} onOpen={() => openAt(sc.n)} onAll={toAll} allCount={all.length} />
-		if (sc.type === 'more') return <MorePanel count={sc.count} onAll={toAll} />
+		if (sc.type === 'work') return <WorkPanel count={sc.count} onAll={flyToAll} />
 		return <ContactPanel />
 	}
 
@@ -225,7 +190,7 @@ export default function ScrollLab() {
 
 			<SiteNav links={links} cta={{ label: 'Say hello', onClick: () => goTo(at('contact')) }} onHome={() => goTo(0)} />
 			<div className="pointer-events-none fixed bottom-5 left-6 right-6 z-20 flex items-center justify-between text-[12px] md:left-10 md:right-10" style={{ color: PAL.muted }}>
-				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.type === 'project' ? shortTitle(curScene.label) : curScene.label}</span>
+				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.label}</span>
 				<span className="hidden md:block">{cur < last ? 'Scroll' : 'Thanks for stopping by'}</span>
 			</div>
 
@@ -248,12 +213,6 @@ export default function ScrollLab() {
 					)
 				})}
 			</div>
-
-			{page.n != null && projScenes[page.n] && (
-				<div className="transition-opacity duration-[450ms]" style={{ opacity: page.open ? 1 : 0, pointerEvents: page.open ? 'auto' : 'none' }}>
-					<ProjectPage project={projScenes[page.n].s.project} n={page.n} total={projScenes.length} onClose={closePage} onStep={stepPage} />
-				</div>
-			)}
 
 			{/* scroll space */}
 			<div style={{ height: `${scenes.length * 100}vh`, width: '100%' }} />
