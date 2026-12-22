@@ -2,6 +2,7 @@
 // small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
 import { SIGNAL } from './tower.js'
 import { createElement, useEffect, useState } from 'react'
+import { MenuButton } from './nav.jsx'
 import { sendContact } from '../lib/api.js'
 import { CONTACTS } from '../db/contactData.js'
 import { PAL, PROFILE, RESET, SANS, SERIF, pad } from './scenes.js'
@@ -185,56 +186,58 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 	const h3 = 'mt-10 text-[22px]'
 	return (
 		<div role="dialog" aria-modal="true" aria-label={p.title}
-			className="fixed inset-0 z-[60] overflow-y-auto backdrop-blur-md transition-opacity duration-500"
+			className="fixed inset-0 z-[60] backdrop-blur-md transition-opacity duration-500"
 			style={{ opacity: shown ? 1 : 0, background: 'rgba(250,248,242,0.94)', fontFamily: SANS }}>
-			<div className="fixed right-6 top-5 z-10 md:right-10">
-				<Pill onClick={onClose} arrow={false}>Close ✕</Pill>
+			{/* takes over the Menu button's spot: on phones Menu turns into Close, wider screens have no Menu to turn from */}
+			<MenuButton x={shown || window.matchMedia('(min-width: 48rem)').matches} onClick={onClose} aria-label="Close project" className="absolute right-6 top-5 z-10 md:right-10" />
+
+			{/* the text scrolls in here, so the button above stays put */}
+			<div className="h-full overflow-y-auto">
+				<article className="mx-auto max-w-[40rem] px-6 pb-24 pt-28 md:pt-32"
+					style={{ transform: shown ? 'none' : 'translateY(14px)', transition: 'transform 0.6s ease' }}>
+					<Label>(02) — Selected work · {pad(n + 1)} / {pad(total)}{p.dateLabel ? ` · ${p.dateLabel}` : ''}</Label>
+					<h2 className="mt-4 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>{p.title}</h2>
+					<p className="mt-6 text-[18px] leading-relaxed" style={{ color: PAL.ink }}>{p.description}</p>
+
+					{!!p.features?.length && (
+						<>
+							<h3 className={h3} style={serif}>What it does</h3>
+							<ul className={`mt-3 space-y-2 ${body}`} style={{ color: PAL.muted }}>
+								{p.features.map((f) => <li key={f} className="pl-4" style={{ borderLeft: `2px solid ${PAL.accent}` }}>{f}</li>)}
+							</ul>
+						</>
+					)}
+					{!!p.skills?.length && (
+						<>
+							<h3 className={h3} style={serif}>Built with</h3>
+							<ul className="mt-3 flex flex-wrap gap-2">
+								{p.skills.map((s) => (
+									<li key={s} className="tag rounded-md px-2.5 py-1 text-[13px]" style={{ border: `1px solid ${PAL.line}`, color: PAL.ink }}>{s}</li>
+								))}
+							</ul>
+						</>
+					)}
+					{!!p.links?.length && (
+						<>
+							<h3 className={h3} style={serif}>Links</h3>
+							<ul className={`mt-3 space-y-2 ${body}`}>
+								{p.links.map((l) => (
+									<li key={l.href}>
+										<a href={l.href} target="_blank" rel="noreferrer" className={link}
+											style={{ color: PAL.accent }}>{l.label} <span className="ext">↗</span></a>
+									</li>
+								))}
+							</ul>
+						</>
+					)}
+
+					<div className="mt-14 flex items-center justify-between pt-5 text-[14px]" style={{ borderTop: `1px solid ${PAL.line}`, color: PAL.ink }}>
+						<button onClick={() => onStep(-1)} disabled={n === 0} className="nlink" style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Previous</button>
+						<span style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
+						<button onClick={() => onStep(1)} disabled={n === total - 1} className="nlink" style={{ ...RESET, opacity: n === total - 1 ? 0.3 : 1 }}>Next →</button>
+					</div>
+				</article>
 			</div>
-
-			<article className="mx-auto max-w-[40rem] px-6 pb-24 pt-28 md:pt-32"
-				style={{ transform: shown ? 'none' : 'translateY(14px)', transition: 'transform 0.6s ease' }}>
-				<Label>(02) — Selected work · {pad(n + 1)} / {pad(total)}{p.dateLabel ? ` · ${p.dateLabel}` : ''}</Label>
-				<h2 className="mt-4 text-[40px] leading-[1.02] md:text-[64px]" style={serif}>{p.title}</h2>
-				<p className="mt-6 text-[18px] leading-relaxed" style={{ color: PAL.ink }}>{p.description}</p>
-
-				{!!p.features?.length && (
-					<>
-						<h3 className={h3} style={serif}>What it does</h3>
-						<ul className={`mt-3 space-y-2 ${body}`} style={{ color: PAL.muted }}>
-							{p.features.map((f) => <li key={f} className="pl-4" style={{ borderLeft: `2px solid ${PAL.accent}` }}>{f}</li>)}
-						</ul>
-					</>
-				)}
-				{!!p.skills?.length && (
-					<>
-						<h3 className={h3} style={serif}>Built with</h3>
-						<ul className="mt-3 flex flex-wrap gap-2">
-							{p.skills.map((s) => (
-								<li key={s} className="tag rounded-md px-2.5 py-1 text-[13px]" style={{ border: `1px solid ${PAL.line}`, color: PAL.ink }}>{s}</li>
-							))}
-						</ul>
-					</>
-				)}
-				{!!p.links?.length && (
-					<>
-						<h3 className={h3} style={serif}>Links</h3>
-						<ul className={`mt-3 space-y-2 ${body}`}>
-							{p.links.map((l) => (
-								<li key={l.href}>
-									<a href={l.href} target="_blank" rel="noreferrer" className={link}
-										style={{ color: PAL.accent }}>{l.label} <span className="ext">↗</span></a>
-								</li>
-							))}
-						</ul>
-					</>
-				)}
-
-				<div className="mt-14 flex items-center justify-between pt-5 text-[14px]" style={{ borderTop: `1px solid ${PAL.line}`, color: PAL.ink }}>
-					<button onClick={() => onStep(-1)} disabled={n === 0} className="nlink" style={{ ...RESET, opacity: n === 0 ? 0.3 : 1 }}>← Previous</button>
-					<span style={{ color: PAL.muted }}>{pad(n + 1)} / {pad(total)}</span>
-					<button onClick={() => onStep(1)} disabled={n === total - 1} className="nlink" style={{ ...RESET, opacity: n === total - 1 ? 0.3 : 1 }}>Next →</button>
-				</div>
-			</article>
 		</div>
 	)
 }

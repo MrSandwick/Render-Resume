@@ -7,6 +7,18 @@ import { PAL, PROFILE, RESET, SERIF } from './scenes.js'
 
 const PICK_MS = 340 // how long a tapped row plays its answer before the menu closes
 
+// The top-right corner button: a burger that turns into Close (x). Shared by the mobile menu and the project page, so
+// both are always the same size in the same spot.
+export function MenuButton({ x, className = '', ...rest }) {
+	return (
+		<button {...rest} data-x={!!x} className={`mbtn inline-flex items-center text-[13px] font-medium ${className}`}
+			style={{ ...RESET, padding: '0.45rem 0.85rem', borderRadius: 6, background: PAL.ink, color: PAL.paper }}>
+			<span className="bars" aria-hidden="true"><i /><i /></span>
+			<span className="lbl" aria-hidden="true"><span>Menu</span><span>Close</span></span>
+		</button>
+	)
+}
+
 export function SiteNav({ links, cta, onHome }) {
 	const [open, setOpen] = useState(false)
 	const [picked, setPicked] = useState(-1) // the row just tapped
@@ -62,12 +74,8 @@ export function SiteNav({ links, cta, onHome }) {
 			</div>
 
 			{/* mobile menu */}
-			<button ref={btn} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
-				className="mbtn fixed right-6 top-5 z-50 inline-flex items-center text-[13px] font-medium md:hidden"
-				style={{ ...RESET, padding: '0.45rem 0.85rem', borderRadius: 6, background: PAL.ink, color: PAL.paper }}>
-				<span className="bars" aria-hidden="true"><i /><i /></span>
-				<span className="lbl" aria-hidden="true"><span>Menu</span><span>Close</span></span>
-			</button>
+			<MenuButton ref={btn} x={open} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
+				className="fixed right-6 top-5 z-50 md:hidden" />
 			<div className="mwipe fixed inset-0 z-40 md:hidden" aria-hidden="true" data-open={open} style={{ background: PAL.accent }} />
 			<nav id="site-menu" aria-label="Main" inert={!open} data-open={open} data-picked={picked >= 0}
 				className="mnav fixed inset-0 z-40 flex flex-col overflow-y-auto px-6 pb-8 pt-24 md:hidden" style={{ background: PAL.paper }}>

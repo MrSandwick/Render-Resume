@@ -82,15 +82,15 @@ export const CSS = `
 /* no display here: it would beat the md:hidden class and show the button on desktop */
 .mbtn { gap: .55rem; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .4s; }
 .mbtn:active { transform: scale(.94); }
-.mbtn[aria-expanded='true'] { background: #b8431f !important; }
+.mbtn[data-x='true'] { background: #b8431f !important; }
 .mbtn .bars { position: relative; width: 14px; height: 8px; flex: none; }
 .mbtn .bars i { position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; border-radius: 1px; transition: transform .55s cubic-bezier(.7,0,.2,1), top .55s cubic-bezier(.7,0,.2,1); }
 .mbtn .bars i:first-child { top: 0 } .mbtn .bars i:last-child { top: 6.5px }
-.mbtn[aria-expanded='true'] .bars i:first-child { top: 3.2px; transform: rotate(45deg) }
-.mbtn[aria-expanded='true'] .bars i:last-child { top: 3.2px; transform: rotate(-45deg) }
+.mbtn[data-x='true'] .bars i:first-child { top: 3.2px; transform: rotate(45deg) }
+.mbtn[data-x='true'] .bars i:last-child { top: 3.2px; transform: rotate(-45deg) }
 .mbtn .lbl { position: relative; display: inline-block; height: 1.2em; overflow: hidden; line-height: 1.2; }
 .mbtn .lbl span { display: block; transition: transform .55s cubic-bezier(.7,0,.2,1); }
-.mbtn[aria-expanded='true'] .lbl span { transform: translateY(-100%); }
+.mbtn[data-x='true'] .lbl span { transform: translateY(-100%); }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }
