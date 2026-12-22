@@ -22,9 +22,9 @@ function useDotTexture() {
 	}, [])
 }
 
-// An open project page (focus 0 -> 1), after igloo.inc: the object grows but stays whole, moves beside the text, turns
-// slowly on its axis, breathes, leans toward the cursor and sheds a cloud of dust that floats around it.
-const ZOOM = 1.75
+// An open project page (focus 0 -> 1), after igloo.inc: the camera flies deep into the object, which then turns slowly
+// around the viewer, breathes, leans toward the cursor and sheds dust that floats through the view.
+const ZOOM = 4.6
 const TURN = 0.2 // radians per second
 const DUST = 11 // one particle in this many leaves the surface
 
@@ -124,9 +124,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// sideways offset scales with the visible width, so an object keeps the same spot (0.5 + offsetX / 9 of the screen)
 		// on any landscape screen; none in portrait
 		const baseX = viewport.width > viewport.height ? (offsetX * viewport.width) / 9 : 0
-		// beside the text column on landscape screens, behind it on phones
-		const besideX = viewport.width > viewport.height ? Math.min(3.5, viewport.width * 0.24) : 0
-		group.current.position.x = baseX * (1 - fz) + besideX * fz
+		group.current.position.x = baseX * (1 - fz)
 		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
 		if (cam) group.current.position.y -= ((cam.anchor || 0) * (cam.zoom || 0) / (1 + (cam.zoom || 0)) + (cam.y || 0)) * fit
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
@@ -184,10 +182,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				ty += Math.sin(ph * 7.7 + t * 1.3) * scatter * 0.6 + Math.sin(ph * 3.3) * scatter * 0.5
 			}
 			if (fz > 0.001) {
-				if (i % DUST === 0) { // dust: slow closed orbits in a wide cloud around the object
-					const a = i * 2.399 + t * 0.05, r = 1.9 + ((i * 0.618) % 1) * 4.2
-					tx += (Math.cos(a) * r + Math.sin(t * 0.21 + i) * 0.5 - tx) * fz
-					ty += ((((i * 0.7548) % 1) - 0.5) * 6.6 + Math.sin(t * 0.17 + i * 1.7) * 0.7 - ty) * fz
+				if (i % DUST === 0) { // dust: slow closed orbits, sized to fill the zoomed-in view
+					const a = i * 2.399 + t * 0.05, r = 0.4 + ((i * 0.618) % 1) * 2.2
+					tx += (Math.cos(a) * r + Math.sin(t * 0.21 + i) * 0.25 - tx) * fz
+					ty += ((((i * 0.7548) % 1) - 0.5) * 2.8 + Math.sin(t * 0.17 + i * 1.7) * 0.35 - ty) * fz
 					tz += (Math.sin(a) * r * 0.6 - tz) * fz
 				} else if (!calm) { // the surface breathes: a slow wave travels up it
 					const s = 1 + Math.sin(ty * 1.5 - t * 0.9) * 0.05 * fz
