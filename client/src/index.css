@@ -78,10 +78,16 @@ button:hover {
   border-color: #646cff;
 }
 
-button:focus,
 button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color; /* iOS focus ring */
+  outline: 4px auto -webkit-focus-ring-color; /* keyboard focus only, never after a click */
   outline-offset: 2px;
+}
+
+/* no outline after a mouse or touch click on any link or button (keyboard focus keeps its ring) */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+[role='button']:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Helpful extras */

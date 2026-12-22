@@ -9,9 +9,8 @@ export default defineConfig({
   server: {
 		proxy: {
 			'/api': {
-				target: 'http://localhost:5050', // your Node API
+				target: 'http://localhost:5050', // the local API; it serves /api/..., so the path is passed on as it is (like nginx does)
 				changeOrigin: true,
-				rewrite: p => p.replace(/^\/api/, '')
 			},
 		},
 	},

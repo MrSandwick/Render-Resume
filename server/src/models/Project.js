@@ -11,6 +11,11 @@ const DateRangeSchema = new mongoose.Schema({
 }, { _id: false })
 
 const ProjectSchema = new mongoose.Schema({
+	// stable public key (used by the site to tell projects apart); kept in the schema so Mongoose does not strip it
+	id:          { type: String, trim: true, lowercase: true, unique: true, sparse: true },
+	// optional manual position; projects without one keep their insertion order
+	order:       { type: Number, default: undefined },
+
 	// REQUIRED
 	title:       { type: String, required: true, trim: true }, // ← renamed
 	description: { type: String, required: true, trim: true },

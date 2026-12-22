@@ -5,7 +5,7 @@ const router = Router()
 
 router.get("/", async (req, res) => {
 	try {
-		const { q, skill, sort = "-createdAt,date.start", limit = 50 } = req.query
+		const { q, skill, sort = "order,_id", limit = 50 } = req.query
 		const filter = {}
 		if (skill) filter.skills = skill
 

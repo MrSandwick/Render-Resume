@@ -41,7 +41,7 @@ export async function sendContact({ name, email, message, subject = '', company 
 		body: JSON.stringify({ name, email, subject, message, company }),
 	})
 	let data = null
-	try { data = await res.json() } catch {}
+	try { data = await res.json() } catch { /* not JSON (a proxy error page): fall back to the generic message */ }
 	if (!res.ok) throw new Error(data?.message || 'Failed to send')
 	return data
 }
