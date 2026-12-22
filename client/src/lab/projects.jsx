@@ -11,6 +11,7 @@ import { keyOf, morphTo } from './stage.js'
 import { shortTitle } from './theme.js'
 import { PAL, RESET, SERIF, pad } from './scenes.js'
 
+const IDLE_MS = 4000 // no input for this long on an open project: the camera glides out beside the text
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/+*'
 
 // text that scrambles into its new value, left to right
@@ -46,6 +47,7 @@ export function ProjectsLayer({ st, list }) {
 	const n = list.length
 	const [idx, setIdx] = useState(() => st.car % Math.max(1, n))
 	const [page, setPage] = useState({ open: false, shown: false, keep: false })
+	const [settled, setSettled] = useState(false)
 	const pageRef = useRef(page)
 	pageRef.current = page
 	const timer = useRef(0)
@@ -65,16 +67,39 @@ export function ProjectsLayer({ st, list }) {
 	const open = useCallback(() => {
 		clearTimeout(timer.current)
 		st.focus.target = 1
+		st.focus.rest = 0
+		setSettled(false)
 		setPage({ open: true, shown: false, keep: false })
 		timer.current = setTimeout(() => setPage({ open: true, shown: true, keep: true }), 750)
 	}, [st])
 	const close = useCallback(() => {
 		clearTimeout(timer.current)
 		st.focus.target = 0
+		st.focus.rest = 0
+		setSettled(false)
 		setPage((pg) => ({ ...pg, shown: false }))
 		timer.current = setTimeout(() => setPage({ open: false, shown: false, keep: false }), 450)
 	}, [st])
-	useEffect(() => () => { clearTimeout(timer.current); st.focus.target = 0 }, [st])
+	useEffect(() => () => { clearTimeout(timer.current); st.focus.target = 0; st.focus.rest = 0 }, [st])
+
+	// first the deep zoom; once the reader has been still for IDLE_MS, settle into the calmer view (and stay there)
+	useEffect(() => {
+		if (!page.shown || settled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+		let idle = 0
+		const arm = () => {
+			clearTimeout(idle)
+			idle = setTimeout(() => { st.focus.rest = 1; setSettled(true) }, IDLE_MS)
+		}
+		const evs = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart']
+		evs.forEach((e) => window.addEventListener(e, arm, { passive: true }))
+		window.addEventListener('scroll', arm, { passive: true, capture: true }) // the page scrolls inside its own box
+		arm()
+		return () => {
+			clearTimeout(idle)
+			evs.forEach((e) => window.removeEventListener(e, arm))
+			window.removeEventListener('scroll', arm, { capture: true })
+		}
+	}, [page.shown, settled, st])
 
 	// keys, wheel and swipes step the carousel (the project page has its own keys while open)
 	useEffect(() => {
@@ -200,7 +225,7 @@ export function ProjectsLayer({ st, list }) {
 
 			{page.open && p && (
 				<div className="transition-opacity duration-[450ms]" style={{ opacity: page.shown ? 1 : 0, pointerEvents: page.shown ? 'auto' : 'none' }}>
-					{page.keep && <ProjectPage project={p} n={idx} total={n} onClose={close} onStep={step} />}
+					{page.keep && <ProjectPage settled={settled} project={p} n={idx} total={n} onClose={close} onStep={step} />}
 				</div>
 			)}
 		</>

@@ -165,7 +165,7 @@ export function ContactPanel() {
 	)}
 
 // The project page: a see-through paper sheet over the live scene (.pveil in theme.js). Esc or Close returns to the crystal.
-export function ProjectPage({ project: p, n, total, onClose, onStep }) {
+export function ProjectPage({ settled = false, project: p, n, total, onClose, onStep }) {
 	const [shown, setShown] = useState(false)
 	useEffect(() => {
 		const raf = requestAnimationFrame(() => setShown(true))
@@ -185,9 +185,9 @@ export function ProjectPage({ project: p, n, total, onClose, onStep }) {
 
 	const h3 = 'mt-10 text-[22px]'
 	return (
-		<div role="dialog" aria-modal="true" aria-label={p.title}
+		<div role="dialog" aria-modal="true" aria-label={p.title} data-settled={settled}
 			className="pveil fixed inset-0 z-[60] transition-opacity duration-500"
-			style={{ opacity: shown ? 1 : 0, background: 'var(--veil)', fontFamily: SANS }}>
+			style={{ opacity: shown ? 1 : 0, fontFamily: SANS }}>
 			{/* takes over the Menu button's spot: on phones Menu turns into Close, wider screens have no Menu to turn from */}
 			<MenuButton x={shown || window.matchMedia('(min-width: 48rem)').matches} onClick={onClose} aria-label="Close project" className="absolute right-6 top-5 z-10 md:right-10" />
 

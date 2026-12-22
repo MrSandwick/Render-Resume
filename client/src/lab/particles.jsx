@@ -24,7 +24,10 @@ function useDotTexture() {
 
 // An open project page (focus 0 -> 1), after igloo.inc: the camera flies deep into the object, which then turns slowly
 // around the viewer, breathes, leans toward the cursor and sheds dust that floats through the view.
+// After a few idle seconds (focus.rest) the camera glides back out to a calmer view: the whole object, beside the text.
 const ZOOM = 4.6
+const ZOOM_REST = 1.75
+const REST_S = 2.6 // seconds the glide takes
 const TURN = 0.2 // radians per second
 const DUST = 11 // one particle in this many leaves the surface
 
@@ -84,6 +87,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 
 	useFrame(({ clock }, dt) => {
 		const pointer = real.current
+		const realDt = Math.min(dt, 0.1) // for timed eases: real seconds even when frames run slow
 		dt = Math.min(dt, 1 / 30)
 		const t = clock.elapsedTime
 		onFrame?.(dt)
@@ -114,8 +118,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			fo.amt += (fo.target - fo.amt) * (1 - Math.exp(-dt * 3.2))
 			if (fo.target === 0 && fo.amt < 0.002) fo.amt = 0
 			fz = fo.amt
+			// rest: 0 deep inside .. 1 settled beside the text, on a timed ease so it starts and lands softly
+			fo.restP = Math.min(1, Math.max(0, (fo.restP || 0) + (fo.rest ? realDt : -realDt * 1.6) / REST_S))
+			if (fo.target === 0 && fo.amt === 0) fo.restP = 0
 		}
-		const zoom = 1 + (ZOOM - 1) * fz
+		const sl = fo ? fo.restP * fo.restP * (3 - 2 * fo.restP) : 0
+		const zoom = 1 + (ZOOM + (ZOOM_REST - ZOOM) * sl - 1) * fz
 		mat.current.size = fx.size * dot * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
 
 		const cam = camRef?.current
@@ -124,7 +132,9 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// sideways offset scales with the visible width, so an object keeps the same spot (0.5 + offsetX / 9 of the screen)
 		// on any landscape screen; none in portrait
 		const baseX = viewport.width > viewport.height ? (offsetX * viewport.width) / 9 : 0
-		group.current.position.x = baseX * (1 - fz)
+		// settled: beside the text column on landscape screens, behind it on phones
+		const besideX = viewport.width > viewport.height ? Math.min(3.5, viewport.width * 0.24) : 0
+		group.current.position.x = baseX * (1 - fz) + besideX * fz * sl
 		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
 		if (cam) group.current.position.y -= ((cam.anchor || 0) * (cam.zoom || 0) / (1 + (cam.zoom || 0)) + (cam.y || 0)) * fit
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
@@ -182,10 +192,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				ty += Math.sin(ph * 7.7 + t * 1.3) * scatter * 0.6 + Math.sin(ph * 3.3) * scatter * 0.5
 			}
 			if (fz > 0.001) {
-				if (i % DUST === 0) { // dust: slow closed orbits, sized to fill the zoomed-in view
-					const a = i * 2.399 + t * 0.05, r = 0.4 + ((i * 0.618) % 1) * 2.2
-					tx += (Math.cos(a) * r + Math.sin(t * 0.21 + i) * 0.25 - tx) * fz
-					ty += ((((i * 0.7548) % 1) - 0.5) * 2.8 + Math.sin(t * 0.17 + i * 1.7) * 0.35 - ty) * fz
+				if (i % DUST === 0) { // dust: slow closed orbits, a cloud that fills the view, close in or settled
+					const a = i * 2.399 + t * 0.05, r = 0.4 + 1.5 * sl + ((i * 0.618) % 1) * (2.2 + 2 * sl)
+					tx += (Math.cos(a) * r + Math.sin(t * 0.21 + i) * (0.25 + 0.25 * sl) - tx) * fz
+					ty += ((((i * 0.7548) % 1) - 0.5) * (2.8 + 3.8 * sl) + Math.sin(t * 0.17 + i * 1.7) * (0.35 + 0.35 * sl) - ty) * fz
 					tz += (Math.sin(a) * r * 0.6 - tz) * fz
 				} else if (!calm) { // the surface breathes: a slow wave travels up it
 					const s = 1 + Math.sin(ty * 1.5 - t * 0.9) * 0.05 * fz

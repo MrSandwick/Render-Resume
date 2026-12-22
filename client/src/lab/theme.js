@@ -50,9 +50,19 @@ export const CSS = `
 .cbox:hover .bl { transform: translate(-4px,4px) } .cbox:hover .br { transform: translate(4px,4px) }
 .carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
-/* open project page: paper you can see the turning crystal through, denser under the text column */
-.pveil { --veil: rgba(250,248,242,.97); }
-@media (min-width: 48rem) { .pveil { --veil: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.85) calc(50% + 38rem)); } }
+/* open project page: paper you can see the turning crystal through, denser under the text column. Once the camera has
+   settled beside the text (data-settled), a second, clearer sheet fades in on that side (gradients cannot transition). */
+.pveil { isolation: isolate; }
+.pveil::before, .pveil::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity 2.6s cubic-bezier(.45,0,.25,1); }
+.pveil::before { background: rgba(250,248,242,.97); }
+.pveil::after { opacity: 0; }
+@media (min-width: 48rem) {
+  .pveil::before { background: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.85) calc(50% + 38rem)); }
+  /* settled: the same sheet under the text, clearer on the right where the crystal now stands */
+  .pveil::after { background: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.55) calc(50% + 30rem)); }
+  .pveil[data-settled='true']::before { opacity: 0; }
+  .pveil[data-settled='true']::after { opacity: 1; }
+}
 /* mobile menu: a terracotta circle grows out of the button with the paper sheet chasing it; rows rise out of their
    masks, hairlines and arrows draw in. A tapped row leans italic while the others step back, then the sheet closes. */
 .mwipe, .mnav { --at: calc(100% - 3.6rem) 2.1rem; visibility: hidden; clip-path: circle(0px at var(--at)); }
