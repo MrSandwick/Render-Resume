@@ -89,7 +89,7 @@ export function WorkPanel({ count }) {
 			</Rv>
 			<Rv as="p" i={2} className={`mx-auto mt-3 max-w-md ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
 			<Rv as="p" i={3} className="mt-4 text-[13px]" style={{ color: PAL.accent, fontFamily: '"Cascadia Mono", Consolas, ui-monospace, monospace' }}>
-					{count ? `↓ click the window to open all ${count} projects` : '↓ click the window to open the projects'}
+					{count ? `↓ click the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : 'Projects are loading…'}
 				</Rv>
 		</div>
 	)

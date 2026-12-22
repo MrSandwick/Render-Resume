@@ -26,8 +26,8 @@ function hills(y, amp, seed) {
 const slug = (t) => shortTitle(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 // the prompt line: types the command for the current project, then a blinking block cursor
-function Prompt({ project, y, size }) {
-	const cmd = project ? `open ./${slug(project.title)}` : 'ls ./projects'
+function Prompt({ project, y, size, portrait }) {
+	const cmd = project ? `open ./${slug(project.title).slice(0, portrait ? 22 : 34).replace(/-$/, '')}` : 'ls ./projects'
 	const [n, setN] = useState(cmd.length)
 	useEffect(() => {
 		setN(0)
@@ -177,7 +177,7 @@ export function AppWindow({ stage, list }) {
 				))}
 				<text x="0" y={y0 + 46} textAnchor="middle" style={{ fontFamily: MONO, fontSize: portrait ? 26 : 22, fill: PAL.muted }}>~/work — projects</text>
 				{!portrait && <text x={CW - 30} y={y0 + 46} textAnchor="end" style={{ fontFamily: SANS, fontSize: 18, fill: PAL.muted, opacity: 0.8 }}>{n} items</text>}
-				<Prompt project={p} y={h2 + BOTTOM * 0.58} size={fs} />
+				<Prompt project={p} y={h2 + BOTTOM * 0.58} size={fs} portrait={portrait} />
 			</svg>
 		</div>
 	)

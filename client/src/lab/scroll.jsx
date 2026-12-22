@@ -149,7 +149,7 @@ function HomeLayer({ st, list, loading }) {
 	// fly through the window: the frame rushes past the camera while the crystal grows into the carousel's, then
 	// the route changes underneath without touching the canvas
 	const flyIn = useCallback(() => {
-		if (zoomedRef.current) return
+		if (zoomedRef.current || !listRef.current.length) return // nothing to open yet (loading, or no projects)
 		zoomedRef.current = true
 		setZoomed(true)
 		st.win.flying = true
