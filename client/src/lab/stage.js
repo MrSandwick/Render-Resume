@@ -15,7 +15,7 @@ export function createStage() {
 		prog: 1, dur: 1.1, preset: 'calm', start: { ...PRESETS.calm }, scatter: 0,
 		mix: { current: 1 },
 		params: { current: { ...PRESETS.calm, scatter: 0 } },
-		focus: { amt: 0, target: 0, turn: 0, rest: 0, restP: 0 }, // open project page: how far in, how far turned, settled after a set time
+		focus: { amt: 0, target: 0, rest: 0, restP: 0 }, // open project page: how far in, and settled beside the text after a set time
 		cam: { y: 0, zoom: 0, anchor: 0 },
 		win: { w: 0, target: 0, fly: 0, flying: false }, // the Work window: how visible, and the fly-through progress
 		car: 0, // which project crystal is showing (the Work window and the carousel share it)

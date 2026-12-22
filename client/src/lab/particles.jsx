@@ -22,13 +22,13 @@ function useDotTexture() {
 	}, [])
 }
 
-// An open project page (focus 0 -> 1), after igloo.inc: the camera flies deep into the object, which then turns slowly
-// around the viewer, breathes, leans toward the cursor and sheds dust that floats through the view.
+// An open project page (focus 0 -> 1), after igloo.inc: the camera flies deep into the object, which then wiggles gently
+// from side to side (letters and all), breathes, leans toward the cursor and sheds dust that floats through the view.
 // A few seconds after the page opens (focus.rest) the camera glides back out to a calmer view: the whole object, beside the text.
 const ZOOM = 4.6
 const ZOOM_REST = 1.75
 const REST_S = 2.6 // seconds the glide takes
-const TURN = 0.2 // radians per second
+const WIGGLE = 0.2 // radians: how far the object swings each way on an open page
 const DUST = 11 // one particle in this many leaves the surface
 
 // optional: onFrame(dt) runs before the physics (scenes can move their targets), fade[i] blends a particle into the
@@ -111,7 +111,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		hot.set(fx.hot)
 		const vfit = Math.min(1, viewport.width / (viewport.width < viewport.height ? 6.2 : 9)) // portrait gets a larger scene
 
-		// click-to-zoom: ease the camera into the object (focus 0 -> 1), centring it and trading the sway for a slow full turn
+		// click-to-zoom: ease the camera into the object (focus 0 -> 1), centring it and trading the sway for a gentle wiggle
 		const fo = focusRef?.current
 		let fz = 0
 		if (fo) {
@@ -140,18 +140,15 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
 		const still = 1 - fz
 		const pg = page.current
-		if (fo?.target) pg.turn += calm ? 0 : dt * TURN * fz
-		else if (pg.turn) { // closing: come back to the front the short way round
-			pg.turn = Math.atan2(Math.sin(pg.turn), Math.cos(pg.turn)) * Math.exp(-dt * 3.2)
-			if (Math.abs(pg.turn) < 1e-3) pg.turn = 0
-		}
-		if (fo) fo.turn = pg.turn // the initials inside read this to keep facing the viewer
+		// a slow swing either way, with a little tilt; grows in with the zoom and fades out with it on close
+		pg.turn = calm ? 0 : (Math.sin(t * 0.5) * WIGGLE + Math.sin(t * 0.83 + 1.3) * WIGGLE * 0.25) * fz
+		const tilt = calm ? 0 : Math.sin(t * 0.37 + 0.6) * 0.05 * fz
 		const lean = pointer.seen && !calm ? fz : 0, ease = 1 - Math.exp(-dt * 2.5)
 		pg.leanY += (pointer.x * 0.3 * lean - pg.leanY) * ease
 		pg.leanX += (-pointer.y * 0.16 * lean - pg.leanX) * ease
 		const rotY = (fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)) * still + pg.turn + pg.leanY
 		group.current.rotation.y = rotY
-		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin) * still + pg.leanX
+		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin) * still + pg.leanX + tilt
 		const cosY = Math.cos(rotY), sinY = Math.sin(rotY)
 		shade.current.value = fx.shade
 		if (fx.fog) { fog.current.value.set(fx.fog); fogOn.current.value = 1 } else fogOn.current.value = 0

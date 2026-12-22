@@ -58,7 +58,7 @@ export default function Site() {
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
 			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={st.mix} paramsRef={st.params} fxRef={fxRef} focusRef={{ current: st.focus }} onFrame={onFrame} fade={fade} camRef={{ current: st.cam }}>
 				{list.map((p) => (
-					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} getTurn={() => st.focus.turn} />
+					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} />
 				))}
 				<Island getW={() => weightOf(st, 'tower')} />
 			</Particles>
