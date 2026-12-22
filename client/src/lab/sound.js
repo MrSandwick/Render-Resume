@@ -1,6 +1,6 @@
 // Sound for the lab site, made in the browser with the Web Audio API: no audio files to host, download or license.
-// Music: a slow pad moving through four warm chords, with sparse bell notes, in a generated reverb.
-// Effects: click, hover tick, whoosh (camera moves), chime (next project), key (typing), send (message fired off).
+// Music: short phrases of soft plucked notes over four warm chords, each followed by a rest. Nothing is held, so there
+// is no hum underneath. Effects: touch (cursor brushing the particles), click, hover tick, whoosh (camera moves), chime (next project), key (typing), send (message fired off).
 // Browsers only allow audio after a user gesture, so it starts on the first click, tap or key press, if sound is on.
 const KEY = 'rr-sound'
 const LEVEL = 0.8
@@ -10,11 +10,15 @@ let on = (() => {
 	try { return localStorage.getItem(KEY) !== 'off' } catch { return true } // on unless the visitor turned it off
 })()
 let ctx = null
-let master, musicBus, bellBus, fx, noise
-let timer = 0, nextChord = 0, nextBell = 0, chordIx = 0, lastTick = 0, lastKey = 0
+let master, musicBus, fx, noise
+let quiet = false // an open project page: music only, no effects
+let timer = 0, nextPhrase = 0, chordIx = 0, lastTick = 0, lastKey = 0, lastTouch = 0, lastPluck = 0
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
-const CHORDS = [[50, 54, 57, 61], [47, 50, 54, 61], [43, 47, 50, 54], [45, 50, 52, 57]] // Dmaj7, Bm(add9), Gmaj7, Asus4
+const CHORDS = [[57, 62, 66, 69, 74], [59, 62, 66, 71, 74], [55, 62, 67, 71, 74], [57, 64, 69, 71, 76]] // D, Bm, G, Asus2
+const ORDERS = [[0, 1, 2, 3, 4], [0, 2, 1, 3], [0, 3, 2, 4], [0, 1, 3, 2, 1]] // which chord notes a phrase plays, in turn
+const PHRASE = 7.5 // seconds from one phrase to the next: about 3 of notes, then room to breathe
+const SAND = [62, 64, 66, 69, 71, 74, 76, 78, 81] // D major pentatonic, so any note fits any chord
 const BELLS = [74, 76, 78, 81, 83, 86] // D major pentatonic, high
 
 function reverb(secs) {
@@ -38,19 +42,14 @@ function build() {
 	const comp = ctx.createDynamicsCompressor()
 	comp.connect(ctx.destination)
 	master = gain(0, comp)
-	const verb = reverb(3.6)
-	verb.connect(gain(0.6, master))
+	const verb = reverb(2.4)
+	verb.connect(gain(0.4, master))
 
-	// music through a low-pass that slowly opens and closes, so the pad breathes
+	// music through a low-pass that takes the edge off each note
 	const lp = ctx.createBiquadFilter()
-	lp.type = 'lowpass'; lp.frequency.value = 1050; lp.Q.value = 0.4
-	const lfo = ctx.createOscillator()
-	lfo.frequency.value = 0.045
-	lfo.connect(gain(420, lp.frequency))
-	lfo.start()
+	lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.3
 	lp.connect(master); lp.connect(verb)
-	musicBus = gain(0.34, lp)
-	bellBus = gain(0.5, master); bellBus.connect(verb)
+	musicBus = gain(0.8, lp)
 
 	fx = gain(0.5, master)
 	fx.connect(gain(0.35, verb))
@@ -61,16 +60,17 @@ function build() {
 	return true
 }
 
-function pad(f, t, dur) {
-	const g = gain(0, musicBus)
-	g.gain.setValueAtTime(0, t)
-	g.gain.linearRampToValueAtTime(0.08, t + 3.5)
-	g.gain.setValueAtTime(0.08, t + dur - 4)
-	g.gain.linearRampToValueAtTime(0, t + dur)
-	for (const [type, cents] of [['triangle', -5], ['sine', 6]]) {
+// a soft pluck, like a felt piano: quick but rounded start, then it dies away by itself
+function pluck(f, t, vol, bus, secs = 2.6) {
+	const g = gain(0, bus)
+	g.gain.setValueAtTime(0.0001, t)
+	g.gain.exponentialRampToValueAtTime(vol, t + 0.03)
+	g.gain.exponentialRampToValueAtTime(0.0001, t + secs)
+	const over = gain(0.12, g)
+	for (const [mul, to] of [[1, g], [2, over]]) {
 		const o = ctx.createOscillator()
-		o.type = type; o.frequency.value = f; o.detune.value = cents
-		o.connect(g); o.start(t); o.stop(t + dur + 0.1)
+		o.frequency.value = f * mul
+		o.connect(to); o.start(t); o.stop(t + secs + 0.05)
 	}
 }
 
@@ -91,13 +91,14 @@ function bell(f, t, vol, bus) {
 function schedule() {
 	if (!ctx || ctx.state !== 'running') return
 	const now = ctx.currentTime
-	while (nextChord < now + 1) {
-		for (const m of CHORDS[chordIx++ % CHORDS.length]) pad(hz(m), Math.max(now, nextChord), 13)
-		nextChord = Math.max(now, nextChord) + 9
-	}
-	while (nextBell < now + 1) {
-		bell(hz(BELLS[(Math.random() * BELLS.length) | 0]), Math.max(now, nextBell), 0.04 + Math.random() * 0.03, bellBus)
-		nextBell = Math.max(now, nextBell) + 2.5 + Math.random() * 4.5
+	while (nextPhrase < now + 1) {
+		const chord = CHORDS[chordIx++ % CHORDS.length], order = ORDERS[(Math.random() * ORDERS.length) | 0]
+		let t = Math.max(now, nextPhrase)
+		nextPhrase = t + PHRASE
+		for (const k of order) {
+			pluck(hz(chord[k]), t, 0.1 + Math.random() * 0.04, musicBus)
+			t += 0.52 + Math.random() * 0.14 // never quite on a grid, like a person playing
+		}
 	}
 }
 
@@ -111,8 +112,7 @@ function start() {
 	ctx.resume().then(() => {
 		if (!on) return
 		if (!timer) {
-			nextChord = ctx.currentTime + 0.1
-			nextBell = ctx.currentTime + 3
+			nextPhrase = ctx.currentTime + 0.2
 			timer = setInterval(schedule, 400)
 		}
 		schedule()
@@ -121,6 +121,7 @@ function start() {
 }
 
 const ready = () => on && ctx?.state === 'running'
+const fxReady = () => ready() && !quiet
 
 export const sound = {
 	isOn: () => on,
@@ -138,6 +139,7 @@ export const sound = {
 		}
 		listeners.forEach((fn) => fn())
 	},
+	hush(v) { quiet = v }, // true while a project page is open
 	// no music from a tab nobody is looking at
 	visibility() {
 		if (!ctx) return
@@ -145,8 +147,32 @@ export const sound = {
 		else if (on) ctx.resume()
 	},
 
+	// the cursor brushing through the particles: a grain of soft sand for the movement, and now and then a small note,
+	// higher up the screen = higher pitch. amount 0..1 (how many particles, how fast), height 0..1, pan -1..1
+	touch(amount, height, pan) {
+		if (!fxReady()) return
+		const t = ctx.currentTime
+		if (t - lastTouch < 0.05) return
+		lastTouch = t
+		const side = ctx.createStereoPanner()
+		side.pan.value = pan * 0.6
+		side.connect(fx)
+		const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = gain(0, side)
+		s.buffer = noise
+		bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.value = 900 + 1500 * amount
+		g.gain.setValueAtTime(0.0001, t)
+		g.gain.exponentialRampToValueAtTime(0.03 + 0.09 * amount, t + 0.03)
+		g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
+		s.connect(bp); bp.connect(g); s.start(t, Math.random() * 1.8); s.stop(t + 0.17)
+		if (t - lastPluck > 0.2 - 0.08 * amount) {
+			lastPluck = t
+			const k = Math.min(SAND.length - 1, Math.max(0, Math.round(height * (SAND.length - 1) + Math.random() - 0.5)))
+			pluck(hz(SAND[k]), t, 0.05 + 0.07 * amount, side, 0.7)
+		}
+	},
+
 	click() {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime
 		const g = gain(0, fx), o = ctx.createOscillator()
 		o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.06)
@@ -154,7 +180,7 @@ export const sound = {
 		o.connect(g); o.start(t); o.stop(t + 0.13)
 	},
 	tick() {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime
 		if (t - lastTick < 0.06) return
 		lastTick = t
@@ -164,7 +190,7 @@ export const sound = {
 		o.connect(g); o.start(t); o.stop(t + 0.05)
 	},
 	key() {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime
 		if (t - lastKey < 0.04) return
 		lastKey = t
@@ -175,7 +201,7 @@ export const sound = {
 	},
 	// a breath of filtered noise: rising for "in", falling for "out"
 	whoosh(strength = 1, dir = 'in') {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime, dur = 0.5 + 0.7 * strength
 		const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = gain(0, fx)
 		s.buffer = noise
@@ -188,13 +214,13 @@ export const sound = {
 		s.connect(bp); bp.connect(g); s.start(t); s.stop(t + dur)
 	},
 	chime() {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime, i = (Math.random() * 3) | 0
 		bell(hz(BELLS[i + 1]), t, 0.12, fx)
 		bell(hz(BELLS[i + 3]), t + 0.09, 0.1, fx)
 	},
 	send() {
-		if (!ready()) return
+		if (!fxReady()) return
 		const t = ctx.currentTime
 		;[74, 78, 81, 86, 90].forEach((m, i) => bell(hz(m), t + i * 0.1, 0.13, fx))
 		sound.whoosh(1.1, 'in')

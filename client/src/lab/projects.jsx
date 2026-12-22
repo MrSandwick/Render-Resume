@@ -67,7 +67,8 @@ export function ProjectsLayer({ st, list }) {
 	// open: fly into the crystal, then the project page fades in over it; close flies back out
 	const open = useCallback(() => {
 		clearTimeout(timer.current)
-		sound.whoosh(1, 'in')
+		sound.whoosh(0.35, 'in') // over before the page appears
+		sound.hush(true) // the open page has music only
 		st.focus.target = 1
 		st.focus.rest = 0
 		setSettled(false)
@@ -76,19 +77,18 @@ export function ProjectsLayer({ st, list }) {
 	}, [st])
 	const close = useCallback(() => {
 		clearTimeout(timer.current)
-		sound.whoosh(0.8, 'out')
 		st.focus.target = 0
 		st.focus.rest = 0
 		setSettled(false)
 		setPage((pg) => ({ ...pg, shown: false }))
-		timer.current = setTimeout(() => setPage({ open: false, shown: false, keep: false }), 450)
+		timer.current = setTimeout(() => { sound.hush(false); setPage({ open: false, shown: false, keep: false }) }, 450)
 	}, [st])
-	useEffect(() => () => { clearTimeout(timer.current); st.focus.target = 0; st.focus.rest = 0 }, [st])
+	useEffect(() => () => { clearTimeout(timer.current); sound.hush(false); st.focus.target = 0; st.focus.rest = 0 }, [st])
 
 	// first the deep zoom; SETTLE_MS after the page appears, glide out to the calmer view (and stay there)
 	useEffect(() => {
 		if (!page.shown || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-		const id = setTimeout(() => { st.focus.rest = 1; setSettled(true); sound.whoosh(0.5, 'out') }, SETTLE_MS)
+		const id = setTimeout(() => { st.focus.rest = 1; setSettled(true) }, SETTLE_MS)
 		return () => clearTimeout(id)
 	}, [page.shown, st])
 

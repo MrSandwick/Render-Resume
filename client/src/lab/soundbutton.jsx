@@ -2,7 +2,7 @@
 // gesture anywhere, as browsers require, and plays the small click and hover sounds for every button and link.
 import { useEffect, useSyncExternalStore } from 'react'
 import { sound } from './sound.js'
-import { PAL, RESET } from './scenes.js'
+import { PAL, RESET, SERIF } from './scenes.js'
 
 const HOT = 'button, a, [role="button"]'
 
@@ -35,11 +35,18 @@ export function SoundButton() {
 	}, [])
 
 	return (
-		<button onClick={() => { sound.toggle(); sound.click() }} aria-pressed={on} aria-label={on ? 'Turn sound off' : 'Turn sound on'}
-			className="sbtn fixed bottom-3.5 left-6 z-[70] inline-flex items-center gap-2 text-[12px] font-medium md:left-10"
-			style={{ ...RESET, padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(250,248,242,.94)', boxShadow: `0 0 0 1px ${PAL.line}`, fontSize: 12, lineHeight: '18px', color: PAL.ink }}>
-			<span className="eq" data-on={on} aria-hidden="true"><i /><i /><i /><i /></span>
-			<span className="tabular-nums">Sound {on ? 'on' : 'off'}</span>
+		<button onClick={() => { sound.toggle(); sound.click() }} aria-pressed={on} aria-label={on ? 'Turn sound off' : 'Turn sound on'} data-on={on}
+			className="sbtn fixed bottom-3 left-6 z-[70] inline-flex items-center md:left-10"
+			style={{ ...RESET, padding: '3px 13px 3px 3px', borderRadius: 999, color: PAL.ink }}>
+			<span className="sdisc" aria-hidden="true">
+				<svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+					<g className="samp"><path className="swave" d="M-14 14q3.5 -9 7 0t7 0t7 0t7 0t7 0t7 0t7 0t7 0" /></g>
+				</svg>
+			</span>
+			<span className="slbl" style={{ fontFamily: SERIF }} aria-hidden="true">
+				<span>Sound</span>
+				<span className="sroll"><em>on</em><em>off</em></span>
+			</span>
 		</button>
 	)
 }

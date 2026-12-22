@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { COUNT } from './shapes.js'
+import { sound } from './sound.js'
 
 const MODE_ID = { repel: 0, igloo: 1, water: 2, magnet: 3, swirl: 4, sand: 5 }
 const FLOOR_Y = -3.2
@@ -45,9 +46,15 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	const ptr = useRef({ x: 0, y: 0, vx: 0, vy: 0, init: false })
 	// the real cursor, from window events. three.js reports (0, 0) -- the middle of the screen -- until the first move over
 	// the canvas, which made particles react to a cursor that was not there; until a real event arrives, nothing reacts
-	const real = useRef({ x: 0, y: 0, seen: false })
+	const real = useRef({ x: 0, y: 0, seen: false, moved: 0 }) // moved: how far since the last frame, for the touch sound
 	useEffect(() => {
-		const move = (e) => { real.current.x = (e.clientX / window.innerWidth) * 2 - 1; real.current.y = -((e.clientY / window.innerHeight) * 2 - 1); real.current.seen = true }
+		const move = (e) => {
+			const r = real.current
+			const x = (e.clientX / window.innerWidth) * 2 - 1, y = -((e.clientY / window.innerHeight) * 2 - 1)
+			// only real movement over the scene counts, not a press landing somewhere new or a cursor on the menu
+			if (r.seen && e.type === 'pointermove' && !e.target.closest?.('.mnav,[role=dialog]')) r.moved += Math.hypot((x - r.x) * window.innerWidth, (y - r.y) * window.innerHeight) / 2
+			r.x = x; r.y = y; r.seen = true
+		}
 		const leave = () => { real.current.seen = false } // cursor left the window: let the particles rest
 		window.addEventListener('pointermove', move, { passive: true })
 		window.addEventListener('pointerdown', move, { passive: true })
@@ -175,6 +182,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const gain = fx.glow * 0.22
 		const fogC = fog.current.value, fr = fogC.r, fgc = fogC.g, fb = fogC.b
 
+		let touched = 0 // visible particles under the cursor
 		for (let i = 0; i < COUNT; i++) {
 			const k = i * 3
 			let tx = A[k] + (B[k] - A[k]) * mix
@@ -218,6 +226,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			vz += (tz + Math.cos(t * 0.45 + i * 0.7) * drift - z) * stiffness * dt
 
 			if (near) {
+				if (!fade || fade[i] < 0.5) touched++
 				const d = Math.sqrt(d2) + 0.001
 				const f = 1 - d / rad
 				const nx = dx / d, ny = dy / d
@@ -276,6 +285,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				colors[k + 2] += (fb - colors[k + 2]) * fd
 			}
 		}
+		// moving through particles makes a sound: louder with more of them and a faster hand; a still cursor is silent
+		const speed = pointer.moved / Math.max(realDt, 1e-3) // pixels a second
+		pointer.moved = 0
+		if (touched > 15 && speed > 40) sound.touch(Math.min(1, touched / 500) * 0.5 + Math.min(1, speed / 1600) * 0.5, (pointer.y + 1) / 2, pointer.x)
 		const g = pts.current.geometry.attributes
 		g.position.needsUpdate = true
 		g.color.needsUpdate = true

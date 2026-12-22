@@ -103,13 +103,25 @@ export const CSS = `
 .mbtn .lbl { position: relative; display: inline-block; height: 1.2em; overflow: hidden; line-height: 1.2; }
 .mbtn .lbl span { display: block; transition: transform .55s cubic-bezier(.7,0,.2,1); }
 .mbtn[data-x='true'] .lbl span { transform: translateY(-100%); }
-/* sound switch: four bars that bounce while the music plays and lie flat when it is off */
-.sbtn .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
-.sbtn .eq i { width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(.17); transition: transform .3s; }
-.sbtn .eq[data-on='true'] i { animation: eqb 1.1s ease-in-out infinite alternate; }
-.sbtn .eq[data-on='true'] i:nth-child(2) { animation-duration: .8s; animation-delay: -.4s } .sbtn .eq[data-on='true'] i:nth-child(3) { animation-duration: 1.3s; animation-delay: -.9s } .sbtn .eq[data-on='true'] i:nth-child(4) { animation-duration: .95s; animation-delay: -.6s }
-@keyframes eqb { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
-@media (prefers-reduced-motion: reduce) { .sbtn .eq[data-on='true'] i { animation: none; transform: scaleY(.7) } }
+/* sound switch: a paper pill with a terracotta seal. A wave runs through the seal while sound is on; switched off, the
+   wave goes flat, the seal empties to an outline and "on" rolls over to "off" */
+.sbtn { gap: 9px; background: rgba(250,248,242,.94); box-shadow: 0 0 0 1px rgba(34,37,30,.16), 0 8px 20px -14px rgba(34,37,30,.6); transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1); }
+.sbtn:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(184,67,31,.55), 0 12px 24px -12px rgba(34,37,30,.6); }
+.sbtn:active { transform: scale(.96); transition-duration: .12s; }
+.sbtn:focus-visible { border-radius: 999px; }
+.sdisc { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; isolation: isolate; color: #6b6a60; box-shadow: inset 0 0 0 1px rgba(34,37,30,.3); transition: color .4s; }
+.sdisc::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: #b8431f; transform: scale(0); transition: transform .55s cubic-bezier(.7,0,.2,1); }
+.sbtn[data-on='true'] .sdisc { color: #faf8f2; } .sbtn[data-on='true'] .sdisc::before { transform: scale(1.02); }
+.sdisc svg { display: block; }
+.samp { transform-origin: 14px 14px; transform: scaleY(.001); transition: transform .55s cubic-bezier(.7,0,.2,1); }
+.sbtn[data-on='true'] .samp { transform: scaleY(.8); } .sbtn[data-on='true']:hover .samp { transform: scaleY(1.35); }
+.swave { vector-effect: non-scaling-stroke; animation: swave 1.8s linear infinite paused; } .sbtn[data-on='true'] .swave { animation-play-state: running; }
+@keyframes swave { to { transform: translateX(14px) } }
+.slbl { display: inline-flex; gap: .28em; font-size: 14.5px; line-height: 20px; letter-spacing: -.01em; }
+.sroll { display: inline-block; width: 1.35em; height: 20px; overflow: hidden; text-align: left; }
+.sroll em { display: block; height: 20px; color: #b8431f; transition: transform .5s cubic-bezier(.7,0,.2,1); } .sroll em + em { color: #6b6a60; }
+.sbtn[data-on='false'] .sroll em { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { .swave { animation: none; } .sbtn, .sdisc, .sdisc::before, .samp, .sroll em { transition: none; } }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }
