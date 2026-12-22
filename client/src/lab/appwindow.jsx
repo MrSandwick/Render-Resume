@@ -49,19 +49,29 @@ function Scene({ hh, id }) {
 	const layers = useRef([])
 	// parallax: nearer paper layers move more with the pointer
 	useEffect(() => {
-		let raf = 0, tx = 0, ty = 0, x = 0, y = 0
-		const move = (e) => { tx = e.clientX / window.innerWidth - 0.5; ty = e.clientY / window.innerHeight - 0.5 }
+		let raf = 0, tx = 0, ty = 0, x = 0, y = 0, running = false
 		const tick = () => {
 			x += (tx - x) * 0.06; y += (ty - y) * 0.06
 			for (const el of layers.current) if (el) { const d = +el.dataset.depth; el.setAttribute('transform', `translate(${(x * d * 22).toFixed(2)} ${(y * d * 10).toFixed(2)})`) }
+			if (Math.abs(tx - x) < 0.0004 && Math.abs(ty - y) < 0.0004) { running = false; return } // settled: stop until the pointer moves again
 			raf = requestAnimationFrame(tick)
 		}
+		const move = (e) => {
+			tx = e.clientX / window.innerWidth - 0.5; ty = e.clientY / window.innerHeight - 0.5
+			if (!running) { running = true; raf = requestAnimationFrame(tick) }
+		}
 		window.addEventListener('pointermove', move)
-		raf = requestAnimationFrame(tick)
 		return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(raf) }
 	}, [])
 	const L = (d) => ({ ref: (el) => { layers.current[d] = el }, 'data-depth': d })
 	const foot = h2 * 0.64 // where the crystal's base rests
+	// a paper cut's shadow: the same shape nudged up in a translucent brown (blurred filters were the costly part)
+	const Cut = ({ d, fill, dy = -5, op = 0.24 }) => (
+		<>
+			<path d={d} fill="#5a3b22" opacity={op} transform={`translate(0 ${dy})`} />
+			<path d={d} fill={fill} />
+		</>
+	)
 	return (
 		<>
 			<defs>
@@ -77,30 +87,31 @@ function Scene({ hh, id }) {
 				<rect x={-HW} y={-h2} width={HW * 2} height={hh} fill={`url(#${id}-sky)`} />
 				<g {...L(0)}>
 					<circle cx={HW * 0.42} cy={-h2 * 0.22} r={h2 * 0.44} fill="#f3b48f" opacity="0.55" />
-					<circle cx={HW * 0.42} cy={-h2 * 0.22} r={h2 * 0.34} fill="#d9744c" filter={`url(#${id}-sh)`} />
+					<circle cx={HW * 0.42} cy={-h2 * 0.19} r={h2 * 0.34} fill="#5a3b22" opacity="0.2" />
+						<circle cx={HW * 0.42} cy={-h2 * 0.22} r={h2 * 0.34} fill="#d9744c" />
 				</g>
 				<g {...L(1)}>
 					{[[-HW * 0.55, -h2 * 0.52, 1.1], [HW * 0.1, -h2 * 0.72, 0.8], [HW * 0.72, -h2 * 0.5, 0.9]].map(([x, y, s]) => (
 						<g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
 							<path d={`M0 ${-h2 * 1.2}V-14`} stroke={PAL.ink} strokeWidth="0.9" opacity="0.4" />
-							<path d="M-58 14C-74 14 -76 -10 -58 -12C-58 -34 -28 -40 -18 -24C-10 -46 26 -46 30 -20C48 -26 64 -10 54 6C66 10 62 14 54 14Z" fill="#fbf6ec" filter={`url(#${id}-sh)`} />
+							<Cut d="M-58 14C-74 14 -76 -10 -58 -12C-58 -34 -28 -40 -18 -24C-10 -46 26 -46 30 -20C48 -26 64 -10 54 6C66 10 62 14 54 14Z" fill="#fbf6ec" dy={-4} op={0.2} />
 						</g>
 					))}
 				</g>
-				<g {...L(2)}><path d={hills(h2 * 0.12, h2 * 0.16, 1.2)} fill="#e6cfb2" filter={`url(#${id}-sh)`} /></g>
-				<g {...L(3)}><path d={hills(h2 * 0.42, h2 * 0.15, 2.6)} fill="#c9ae88" filter={`url(#${id}-sh)`} /></g>
+				<g {...L(2)}><Cut d={hills(h2 * 0.12, h2 * 0.16, 1.2)} fill="#e6cfb2" /></g>
+				<g {...L(3)}><Cut d={hills(h2 * 0.42, h2 * 0.15, 2.6)} fill="#c9ae88" /></g>
 				{/* the plinth the crystal stands on */}
 				<g {...L(4)}>
-					<path d={`M${-HW - 40} 1200L${-HW - 40} ${foot + h2 * 0.32}C${-HW * 0.6} ${foot + h2 * 0.2} ${-HW * 0.4} ${foot + 10} -170 ${foot}L170 ${foot}C${HW * 0.4} ${foot + 10} ${HW * 0.6} ${foot + h2 * 0.18} ${HW + 40} ${foot + h2 * 0.28}L${HW + 40} 1200Z`} fill="#a1855f" filter={`url(#${id}-sh)`} />
+					<path d={`M${-HW - 40} 1200L${-HW - 40} ${foot + h2 * 0.32}C${-HW * 0.6} ${foot + h2 * 0.2} ${-HW * 0.4} ${foot + 10} -170 ${foot}L170 ${foot}C${HW * 0.4} ${foot + 10} ${HW * 0.6} ${foot + h2 * 0.18} ${HW + 40} ${foot + h2 * 0.28}L${HW + 40} 1200Z`} fill="#a1855f" />
 					<path d={`M-170 ${foot}H170`} stroke="#c7a982" strokeWidth="3" />
 				</g>
 				<g {...L(5)}>
-					<path d={hills(h2 * 0.9, h2 * 0.08, 4.1)} fill="#76805d" filter={`url(#${id}-sh)`} />
+					<Cut d={hills(h2 * 0.9, h2 * 0.08, 4.1)} fill="#76805d" />
 					{[-0.75, -0.42, 0.38, 0.7].map((k) => (
 						<path key={k} d={`M${HW * k} ${h2 * 0.86}l6 -24l4 20l6 -28l5 30`} fill="none" stroke="#5c6648" strokeWidth="3" strokeLinejoin="round" />
 					))}
 				</g>
-				<g {...L(6)}><path d={hills(h2 * 1.02, h2 * 0.06, 5.7)} fill="#4c5243" filter={`url(#${id}-sh)`} /></g>
+				<g {...L(6)}><Cut d={hills(h2 * 1.02, h2 * 0.06, 5.7)} fill="#4c5243" /></g>
 			</g>
 		</>
 	)
@@ -124,6 +135,7 @@ export function AppWindow({ stage, list }) {
 			if (!L || win.w < 0.004) el.style.visibility = 'hidden'
 			else {
 				el.style.visibility = 'visible'
+					el.style.willChange = 'transform, opacity' // its own compositor layer: moves, scales and fades without repainting the SVG
 				if (Math.abs(L.P - lastP) > 1e-5) {
 					lastP = L.P
 					Object.assign(svg.current.style, { width: `${vb.w * L.P}px`, height: `${vb.h * L.P}px`, left: `${vb.x * L.P}px`, top: `${vb.y * L.P}px` })
