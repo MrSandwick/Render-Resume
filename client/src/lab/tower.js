@@ -78,7 +78,7 @@ export function sampleTower(count) {
 		ring[d + 4] = (Math.random() - 0.5) * 0.12
 		ring[d + 5] = 0.6 + Math.random() * 0.8
 		ring[d + 6] = Math.random() * 2 - 1
-		const r = 0.4 + (ring[d] / RINGS) * 2.2
+		const r = 0.4 + (ring[d] / RINGS) * 1.7
 		put(O[0] + ring[d + 1] * r, O[1] + ring[d + 2] * r, ring[d + 4])
 	}
 	out.ringStart = ringStart
@@ -99,12 +99,12 @@ export function towerAnimator(shape, fade, cam) {
 		if (w <= 0.001 && lastW <= 0.001) { cam.y = cam.zoom = 0; return }
 		lastW = w
 		const b = SIGNAL.boost
-		acc += dt * 0.2 * (1 + 2.2 * b)
+		acc += dt * 0.14 * (1 + 2.2 * b)
 		const p = SIGNAL.beam < 0 ? -1 : SIGNAL.beam / BEAM
 		for (let q = 0; q < nR; q++) {
 			const d = q * STRIDE
 			const ph = (acc + ring[d] / RINGS) % 1
-			const r = 0.4 + ph * 2.2 + ring[d + 3]
+			const r = 0.4 + ph * 1.7 + ring[d + 3]
 			let x = O[0] + ring[d + 1] * r, y = O[1] + ring[d + 2] * r, z = ring[d + 4]
 			// each ring fades in near the beacon and dissolves as it spreads; typing makes them stronger
 			let a = smooth(0, 0.1, ph) * (1 - smooth(0.5, 1, ph)) * (0.4 + 0.6 * b)
