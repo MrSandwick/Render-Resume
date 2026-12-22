@@ -103,6 +103,13 @@ export const CSS = `
 .mbtn .lbl { position: relative; display: inline-block; height: 1.2em; overflow: hidden; line-height: 1.2; }
 .mbtn .lbl span { display: block; transition: transform .55s cubic-bezier(.7,0,.2,1); }
 .mbtn[data-x='true'] .lbl span { transform: translateY(-100%); }
+/* sound switch: four bars that bounce while the music plays and lie flat when it is off */
+.sbtn .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.sbtn .eq i { width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(.17); transition: transform .3s; }
+.sbtn .eq[data-on='true'] i { animation: eqb 1.1s ease-in-out infinite alternate; }
+.sbtn .eq[data-on='true'] i:nth-child(2) { animation-duration: .8s; animation-delay: -.4s } .sbtn .eq[data-on='true'] i:nth-child(3) { animation-duration: 1.3s; animation-delay: -.9s } .sbtn .eq[data-on='true'] i:nth-child(4) { animation-duration: .95s; animation-delay: -.6s }
+@keyframes eqb { from { transform: scaleY(.25) } to { transform: scaleY(1) } }
+@media (prefers-reduced-motion: reduce) { .sbtn .eq[data-on='true'] i { animation: none; transform: scaleY(.7) } }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }

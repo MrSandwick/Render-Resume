@@ -10,6 +10,8 @@ import { AppWindow } from './appwindow.jsx'
 import { Emblem } from './emblem.jsx'
 import { FxControls } from './fxpanel.jsx'
 import { SiteNav } from './nav.jsx'
+import { SoundButton } from './soundbutton.jsx'
+import { sound } from './sound.js'
 import { PaperBackdrop } from './backdrop.jsx'
 import { AboutPanel, ContactPanel, IntroPanel, WorkPanel } from './content.jsx'
 import { ProjectsLayer } from './projects.jsx'
@@ -74,6 +76,7 @@ export default function Site() {
 			{mode === 'home'
 				? <HomeLayer st={st} list={list} loading={loading} />
 				: <ProjectsLayer st={st} list={list} />}
+			<SoundButton />
 			{devFx && (
 				<div className="fixed bottom-12 right-4 z-20 flex max-h-[70vh] flex-col gap-2 overflow-y-auto rounded-lg bg-black/30 p-3 text-xs text-white backdrop-blur">
 					<button onClick={() => setShowFx(!showFx)} style={{ padding: '0.2em 0.7em' }}>{showFx ? 'hide effects' : 'effects'}</button>
@@ -155,6 +158,7 @@ function HomeLayer({ st, list, loading }) {
 		zoomedRef.current = true
 		setZoomed(true)
 		st.win.flying = true
+		sound.whoosh(1.2, 'in')
 		morphTo(st, keyOf(listRef.current, st.car), 'carousel', { dur: 1.25 })
 		clearTimeout(timer.current)
 		timer.current = setTimeout(() => { st.win.target = 0; navigate('/lab/projects') }, 1000)
@@ -201,6 +205,11 @@ function HomeLayer({ st, list, loading }) {
 
 	const cur = Math.round(pos)
 	const curScene = scenes[cur]
+	const heard = useRef(cur) // a soft whoosh as the object morphs to another scene
+	useEffect(() => {
+		if (heard.current !== cur) sound.whoosh(0.45, cur > heard.current ? 'in' : 'out')
+		heard.current = cur
+	}, [cur])
 	const at = (t) => scenes.findIndex((x) => x.type === t)
 	const workAt = at('work')
 	const links = list.length ? [{ label: 'Work', note: list.length === 1 ? 'One project' : `All ${list.length} projects`, active: curScene.type === 'work', onClick: () => (cur === workAt ? flyIn() : navigate('/lab/projects')) }] : []
@@ -214,7 +223,7 @@ function HomeLayer({ st, list, loading }) {
 	return (
 		<>
 			<SiteNav links={links} cta={{ label: 'Say hello', onClick: () => goTo(at('contact')) }} onHome={() => goTo(0)} />
-			<div className="pointer-events-none fixed bottom-5 left-6 right-6 z-20 flex items-center justify-between text-[12px] transition-opacity duration-500 md:left-10 md:right-10" style={{ color: PAL.muted, opacity: zoomed ? 0 : 1 }}>
+			<div className="pointer-events-none fixed bottom-5 left-[9rem] right-6 z-20 flex items-center justify-between text-[12px] transition-opacity duration-500 md:left-[10rem] md:right-10" style={{ color: PAL.muted, opacity: zoomed ? 0 : 1 }}>
 				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.label}</span>
 				<span className="hidden md:block">{cur < last ? 'Scroll' : 'Thanks for stopping by'}</span>
 			</div>

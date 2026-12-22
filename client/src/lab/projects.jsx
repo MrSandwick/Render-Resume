@@ -8,6 +8,7 @@ import { SiteNav } from './nav.jsx'
 import { Label, ProjectPage } from './content.jsx'
 import { PRESETS } from './shapes.js'
 import { keyOf, morphTo } from './stage.js'
+import { sound } from './sound.js'
 import { shortTitle } from './theme.js'
 import { PAL, RESET, SERIF, pad } from './scenes.js'
 
@@ -61,11 +62,12 @@ export function ProjectsLayer({ st, list }) {
 		morphTo(st, keyOf(list, idx), 'carousel', st.preset === 'carousel' ? { dur: 1.3, scatter: 1.2 } : { dur: 1.2 })
 	}, [st, list, idx, n])
 
-	const step = useCallback((d) => setIdx((i) => wrap(i + d)), [wrap])
+	const step = useCallback((d) => { sound.chime(); sound.whoosh(0.35, d > 0 ? 'in' : 'out'); setIdx((i) => wrap(i + d)) }, [wrap])
 
 	// open: fly into the crystal, then the project page fades in over it; close flies back out
 	const open = useCallback(() => {
 		clearTimeout(timer.current)
+		sound.whoosh(1, 'in')
 		st.focus.target = 1
 		st.focus.rest = 0
 		setSettled(false)
@@ -74,6 +76,7 @@ export function ProjectsLayer({ st, list }) {
 	}, [st])
 	const close = useCallback(() => {
 		clearTimeout(timer.current)
+		sound.whoosh(0.8, 'out')
 		st.focus.target = 0
 		st.focus.rest = 0
 		setSettled(false)
@@ -85,7 +88,7 @@ export function ProjectsLayer({ st, list }) {
 	// first the deep zoom; SETTLE_MS after the page appears, glide out to the calmer view (and stay there)
 	useEffect(() => {
 		if (!page.shown || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-		const id = setTimeout(() => { st.focus.rest = 1; setSettled(true) }, SETTLE_MS)
+		const id = setTimeout(() => { st.focus.rest = 1; setSettled(true); sound.whoosh(0.5, 'out') }, SETTLE_MS)
 		return () => clearTimeout(id)
 	}, [page.shown, st])
 

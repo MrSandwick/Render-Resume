@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CONTACTS } from '../db/contactData.js'
 import { PAL, PROFILE, RESET, SERIF } from './scenes.js'
+import { sound } from './sound.js'
 
 const PICK_MS = 340 // how long a tapped row plays its answer before the menu closes
 
@@ -76,11 +77,11 @@ export function SiteNav({ links, cta, onHome, hidden = false }) {
 			</div>
 
 			{/* mobile menu */}
-			<MenuButton ref={btn} x={open} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
+			<MenuButton ref={btn} x={open} onClick={() => { sound.whoosh(0.6, open ? 'out' : 'in'); setOpen((o) => !o) }} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}
 				className="fixed right-6 top-5 z-50 md:hidden" />
 			<div className="mwipe fixed inset-0 z-40 md:hidden" aria-hidden="true" data-open={open} style={{ background: PAL.accent }} />
 			<nav id="site-menu" aria-label="Main" inert={!open} data-open={open} data-picked={picked >= 0}
-				className="mnav fixed inset-0 z-40 flex flex-col overflow-y-auto px-6 pb-8 pt-24 md:hidden" style={{ background: PAL.paper }}>
+				className="mnav fixed inset-0 z-40 flex flex-col overflow-y-auto px-6 pb-20 pt-24 md:hidden" style={{ background: PAL.paper }}>
 				<ul>
 					{rows.map((it, k) => (
 						<li key={it.label} className="mrow" style={{ '--i': k }} data-picked={picked === k}>

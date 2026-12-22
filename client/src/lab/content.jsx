@@ -1,6 +1,7 @@
 // Scene content, editorial style: Fraunces headlines with an italic terracotta accent, Geist body text,
 // small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
 import { SIGNAL } from './tower.js'
+import { sound } from './sound.js'
 import { createElement, useEffect, useState } from 'react'
 import { MenuButton } from './nav.jsx'
 import { sendContact } from '../lib/api.js'
@@ -102,7 +103,7 @@ export function ContactPanel() {
 	const [form, setForm] = useState({ name: '', email: '', message: '', company: '' })
 	const [state, setState] = useState('idle') // idle | sending | sent | error
 	const [err, setErr] = useState('')
-	const set = (k) => (e) => { SIGNAL.boost = 1; setForm((f) => ({ ...f, [k]: e.target.value })) } // typing pulses the tower
+	const set = (k) => (e) => { SIGNAL.boost = 1; sound.key(); setForm((f) => ({ ...f, [k]: e.target.value })) } // typing pulses the tower
 	const inputStyle = { color: PAL.ink, borderBottom: `1px solid ${PAL.line}`, fontFamily: SANS }
 
 	const submit = async (e) => {
@@ -112,6 +113,7 @@ export function ContactPanel() {
 			await sendContact(form)
 			setState('sent')
 			SIGNAL.beam = 0 // the tower fires the message off
+			sound.send()
 			setForm({ name: '', email: '', message: '', company: '' })
 		} catch (x) {
 			setErr(x.message || 'Failed to send')
