@@ -132,6 +132,6 @@ export function towerAnimator(shape, fade, cam) {
 		cam.zoom = p < 0 ? 0 : 0.45 * smooth(0, 0.22, p) * (1 - smooth(0.3, 0.55, p)) * w
 		cam.y = p < 0 ? 0 : 3.2 * smooth(0.25, 0.5, p) * (1 - smooth(0.62, 0.95, p)) * w
 		cam.anchor = O[1]
-		if (portrait) { cam.zoom -= 0.4 * w; cam.y -= 2.6 * w }
+		if (portrait) { cam.zoom += 0.05 * w; cam.y -= 2.5 * w }
 	}
 }

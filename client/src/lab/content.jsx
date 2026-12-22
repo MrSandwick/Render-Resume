@@ -153,7 +153,7 @@ export function ContactPanel() {
 	return (
 		<>
 			{/* left: who and how, the object sits between the two columns like on the project scenes */}
-			<div className="absolute left-6 right-6 top-[11%] md:left-[5%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
+			<div className="absolute left-6 right-6 top-[9%] md:left-[5%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
 				<Haze />
 				<Label>(03) — Contact</Label>
 				<Rv as="h2" i={1} className="mt-3 text-[44px] leading-[1.0] md:text-[88px]" style={serif}>
@@ -170,7 +170,7 @@ export function ContactPanel() {
 			{/* right: the form */}
 			<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-auto md:right-[5%] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
 				<Haze />
-				<Rv as="form" i={3} onSubmit={submit} className="space-y-3">
+				<Rv as="form" i={3} onSubmit={submit} className="space-y-2 md:space-y-3">
 					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
 						<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
 					</label>
@@ -190,12 +190,6 @@ export function ContactPanel() {
 							{state === 'error' && err}
 						</span>
 					</div>
-				</Rv>
-				<Rv as="p" i={4} className="mt-5 flex gap-5 text-[13px] md:hidden">
-					{CONTACTS.map((c) => (
-						<a key={c.label} href={c.href} target="_blank" rel="noreferrer" aria-label={c.aria} className={link}
-							style={{ color: PAL.ink }}>{c.label} <span className="ext">↗</span></a>
-					))}
 				</Rv>
 			</div>
 		</>
