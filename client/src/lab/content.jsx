@@ -58,7 +58,7 @@ export function IntroPanel({ onWork }) {
 
 export function AboutPanel() {
 	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-15rem))] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
 			<Haze />
 			<Label>(01) — About</Label>
 			<Rv as="h2" i={1} className="mt-3 text-[32px] leading-[1.06] md:text-[48px]" style={serif}>
@@ -81,7 +81,7 @@ export function AboutPanel() {
 
 export function WorkPanel({ count, onAll }) {
 	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[8%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
+		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-12rem))] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
 			<Haze />
 			<Label>(02) — Work</Label>
 			<Rv as="h2" i={1} className="mt-3 text-[30px] leading-[1.08] md:text-[42px]" style={serif}>
@@ -119,7 +119,7 @@ export function ContactPanel() {
 	return (
 		<>
 			{/* left: who and how, the object sits between the two columns like on the project scenes */}
-			<div className="absolute left-6 right-6 top-[9%] md:left-[5%] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
+			<div className="absolute left-6 right-6 top-[9%] md:left-[max(5%,calc(30%-12rem))] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
 				<Haze />
 				<Label>(03) — Contact</Label>
 				<Rv as="h2" i={1} className="mt-3 text-[44px] leading-[1.0] md:text-[88px]" style={serif}>
@@ -134,7 +134,7 @@ export function ContactPanel() {
 				</Rv>
 			</div>
 			{/* right: the form */}
-			<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-auto md:right-[5%] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
+			<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-auto md:right-[max(5%,calc(30%-11rem))] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
 				<Haze />
 				<Rv as="form" i={3} onSubmit={submit} className="space-y-2 md:space-y-3">
 					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name

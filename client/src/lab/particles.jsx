@@ -99,7 +99,9 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const cam = camRef?.current
 		const fit = vfit * scale * zoom * (1 + (cam?.zoom || 0))
 		group.current.scale.setScalar(fit)
-		const baseX = viewport.width > viewport.height ? offsetX * vfit : 0 // no sideways offset in portrait
+		// sideways offset scales with the visible width, so an object keeps the same spot (0.5 + offsetX / 9 of the screen)
+		// on any landscape screen; none in portrait
+		const baseX = viewport.width > viewport.height ? (offsetX * viewport.width) / 9 : 0
 		group.current.position.x = baseX * (1 - fz)
 		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
 		if (cam) group.current.position.y -= ((cam.anchor || 0) * (cam.zoom || 0) / (1 + (cam.zoom || 0)) + (cam.y || 0)) * fit

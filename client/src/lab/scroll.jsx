@@ -117,7 +117,7 @@ export default function ScrollLab() {
 			const H = 2 * 9 * Math.tan((22.5 * Math.PI) / 180), W = (H * vw) / vh // world size visible at z = 0
 			const vfit = Math.min(1, W / (portrait ? 6.2 : 9))
 			const p = PRESETS.work
-			const cx = vw * (0.5 + (portrait ? 0 : p.offsetX * vfit) / W), cy = vh * (0.5 - p.offsetY / H)
+			const cx = vw * (0.5 + (portrait ? 0 : p.offsetX / 9)), cy = vh * (0.5 - p.offsetY / H)
 			return Math.hypot(x - cx, y - cy) < (2.1 * vfit * p.scale * vh) / H
 		}
 		const blocked = (t) => !!t.closest?.('button,a,input,textarea,label,nav,[role=dialog]')
