@@ -7,7 +7,8 @@ import { PAL, RESET, SERIF } from './scenes.js'
 const HOT = 'button, a, [role="button"]'
 
 export function SoundButton() {
-	const on = useSyncExternalStore(sound.subscribe, sound.isOn)
+	// what is actually playing, not the saved choice: before the first tap the browser keeps the sound locked, so it reads off
+	const on = useSyncExternalStore(sound.subscribe, sound.playing)
 
 	useEffect(() => {
 		const own = (e) => e.target.closest?.('.sbtn') // the switch handles its own press
@@ -23,12 +24,14 @@ export function SoundButton() {
 		window.addEventListener('pointerdown', down)
 		window.addEventListener('pointerup', up)
 		window.addEventListener('keydown', key)
+		window.addEventListener('touchend', up) // iPhones unlock audio on touchend
 		window.addEventListener('pointerover', hover)
 		document.addEventListener('visibilitychange', sound.visibility)
 		return () => {
 			window.removeEventListener('pointerdown', down)
 			window.removeEventListener('pointerup', up)
 			window.removeEventListener('keydown', key)
+			window.removeEventListener('touchend', up)
 			window.removeEventListener('pointerover', hover)
 			document.removeEventListener('visibilitychange', sound.visibility)
 		}
@@ -36,7 +39,7 @@ export function SoundButton() {
 
 	return (
 		<button onClick={() => { sound.toggle(); sound.click() }} aria-pressed={on} aria-label={on ? 'Turn sound off' : 'Turn sound on'} data-on={on}
-			className="sbtn fixed bottom-3 left-6 z-[70] inline-flex items-center md:left-10"
+			className="sbtn fixed bottom-[calc(.75rem+env(safe-area-inset-bottom))] left-6 z-[70] inline-flex items-center md:left-10"
 			style={{ ...RESET, padding: '3px 13px 3px 3px', borderRadius: 999, color: PAL.ink }}>
 			<span className="sdisc" aria-hidden="true">
 				<svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">

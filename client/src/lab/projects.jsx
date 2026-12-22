@@ -172,7 +172,7 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 			<SiteNav hidden={page.open} links={links} cta={{ label: 'Say hello', onClick: () => navigate('/#contact') }} onHome={() => navigate('/')} />
 
 			{failed && (
-				<div role="alert" className="fixed inset-x-0 bottom-[7%] z-10 flex flex-col items-center gap-2 px-6 text-center">
+				<div role="alert" className="fixed inset-x-0 bottom-[calc(7%+env(safe-area-inset-bottom))] z-10 flex flex-col items-center gap-2 px-6 text-center">
 					<p className="text-[24px] leading-tight md:text-[28px]" style={{ fontFamily: SERIF, letterSpacing: '-0.02em', color: PAL.ink }}>Projects could not load.</p>
 					<p className="text-[14px]" style={{ color: PAL.muted }}>The server did not answer. It is usually back in a moment.</p>
 					<button onClick={retry} className="btn-pill mt-2 text-[13px] font-medium"
@@ -201,7 +201,7 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 					</div>
 
 					{/* bottom: the title in brackets between its neighbours */}
-					<div className="absolute inset-x-0 bottom-[7%] flex flex-col items-center gap-3 px-4">
+					<div className="absolute inset-x-0 bottom-[calc(7%+env(safe-area-inset-bottom))] flex flex-col items-center gap-3 px-4">
 						<div className="flex w-full max-w-[52rem] items-center justify-center gap-4 md:gap-10">
 							<button onClick={() => step(-1)} className="pointer-events-auto hidden w-[12rem] truncate text-right text-[13px] md:block"
 								style={{ ...RESET, color: PAL.muted, opacity: 0.55 }} tabIndex={-1}>

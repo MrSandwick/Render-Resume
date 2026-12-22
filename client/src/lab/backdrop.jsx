@@ -6,9 +6,9 @@ export function PaperBackdrop({ children }) {
 	return (
 		<div className="fixed inset-0 overflow-hidden"
 			style={{ background: `linear-gradient(180deg, #eef0ea 0%, ${PAL.paper} 42%, #f5f1e6 100%)` }}>
-			<div className="pointer-events-none absolute -left-[10%] top-[-5%] h-[60vh] w-[60vw] rounded-full"
+			<div className="haze pointer-events-none absolute -left-[10%] top-[-5%] h-[60vh] w-[60vw] rounded-full"
 				style={{ background: 'rgba(255,255,255,0.75)', filter: 'blur(80px)', animation: 'hazeA 30s ease-in-out infinite alternate' }} />
-			<div className="pointer-events-none absolute -right-[12%] bottom-[-8%] h-[55vh] w-[55vw] rounded-full"
+			<div className="haze pointer-events-none absolute -right-[12%] bottom-[-8%] h-[55vh] w-[55vw] rounded-full"
 				style={{ background: 'rgba(233,220,196,0.45)', filter: 'blur(90px)', animation: 'hazeB 36s ease-in-out infinite alternate' }} />
 			{children}
 			<div className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-multiply" style={{ backgroundImage: GRAIN }} />

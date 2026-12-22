@@ -122,6 +122,10 @@ export const CSS = `
 .sroll em { display: block; height: 20px; color: #b8431f; transition: transform .5s cubic-bezier(.7,0,.2,1); } .sroll em + em { color: #6b6a60; }
 .sbtn[data-on='false'] .sroll em { transform: translateY(-100%); }
 @media (prefers-reduced-motion: reduce) { .swave { animation: none; } .sbtn, .sdisc, .sdisc::before, .samp, .sroll em { transition: none; } }
+/* scroll space: one page per scene. svh is the height with a phone's address bar showing, so it never changes mid-scroll */
+.snap-page { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
+/* phones: the paper hazes hold still (blurred layers moving every frame are costly on a small graphics chip) */
+@media (pointer: coarse) { .haze { animation: none !important; } }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }

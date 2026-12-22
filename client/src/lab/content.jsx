@@ -2,6 +2,7 @@
 // small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
 import { SIGNAL } from './tower.js'
 import { sound } from './sound.js'
+import { PHONE } from './device.js'
 import { createElement, useEffect, useState } from 'react'
 import { MenuButton } from './nav.jsx'
 import { sendContact } from '../lib/api.js'
@@ -60,7 +61,7 @@ export function IntroPanel({ onWork }) {
 
 export function AboutPanel() {
 	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-15rem))] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
+		<div className="absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-15rem))] md:right-auto md:top-1/2 md:w-[30rem] md:-translate-y-1/2">
 			<Haze />
 			<Label>(01) — About</Label>
 			<Rv as="h2" i={1} className="mt-3 text-[32px] leading-[1.06] md:text-[48px]" style={serif}>
@@ -91,7 +92,7 @@ export function WorkPanel({ count, failed, retry }) {
 			</Rv>
 			<Rv as="p" i={2} className={`mx-auto mt-3 max-w-md ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
 			<Rv as="p" i={3} className="mt-4 text-[13px]" style={{ color: PAL.accent, fontFamily: '"Cascadia Mono", Consolas, ui-monospace, monospace' }}>
-					{count ? `↓ click the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : failed ? 'Projects could not load. ' : 'Projects are loading…'}
+					{count ? `↓ ${PHONE ? 'tap' : 'click'} the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : failed ? 'Projects could not load. ' : 'Projects are loading…'}
 					{!count && failed && <button onClick={retry} className="ulink pointer-events-auto" style={{ ...RESET, color: PAL.accent, font: 'inherit' }}>Try again</button>}
 				</Rv>
 		</div>
@@ -140,7 +141,7 @@ export function ContactPanel() {
 				</Rv>
 			</div>
 			{/* right: the form */}
-			<div className="absolute bottom-14 left-6 right-6 md:bottom-auto md:left-auto md:right-[max(5%,calc(30%-11rem))] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
+			<div className="absolute bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-6 right-6 md:bottom-auto md:left-auto md:right-[max(5%,calc(30%-11rem))] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
 				<Haze />
 				<Rv as="form" i={3} onSubmit={submit} className="space-y-2 md:space-y-3">
 					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
