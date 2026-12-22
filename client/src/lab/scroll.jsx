@@ -43,7 +43,8 @@ export default function ScrollLab() {
 	const projScenes = useMemo(() => scenes.map((s, i) => ({ s, i })).filter((x) => x.s.type === 'project'), [scenes])
 
 	const mixRef = useRef(0)
-	const idxRef = useRef(0)
+	const fromRef = useRef(0) // scene the object is morphing from
+	const toRef = useRef(0) // scene it is morphing to
 	const posRef = useRef(0)
 	const paramsRef = useRef({ ...PRESETS.calm })
 	const [pos, setPos] = useState(0) // scroll position in scene units
@@ -66,11 +67,15 @@ export default function ScrollLab() {
 		return () => { document.documentElement.style.scrollbarWidth = '' }
 	}, [])
 
-	// Scroll drives a smoothed scene position: each frame it eases toward the native scroll position, so wheel
-	// steps, keyboard jumps and touch flicks all glide. The native scroll itself is untouched (no wheel hijack).
+	// Scroll picks the current scene (the nearest one, switching at the halfway point), with a smoothed position for
+	// the overlay. The object then morphs to that scene on a timer and always finishes, like the text reveals: it
+	// never waits on the scroll position. Physics presets blend from where they were when the move started.
 	useEffect(() => {
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		let raf = 0, last = performance.now(), shown = -1
+		const MORPH = 1.1 // seconds
+		let raf = 0, last = performance.now(), shown = -1, prog = 1, started = false
+		let from = 0, to = 0
+		let startParams = { ...paramsRef.current }
 		let s = window.scrollY / window.innerHeight
 		const tick = (now) => {
 			const dt = Math.min(0.05, (now - last) / 1000)
@@ -80,15 +85,24 @@ export default function ScrollLab() {
 			const target = Math.min(max, Math.max(0, window.scrollY / window.innerHeight))
 			s = reduce ? target : s + (target - s) * (1 - Math.exp(-dt * 6))
 			if (Math.abs(target - s) < 0.0004) s = target
-			const i = Math.min(max - 1, Math.floor(s))
-			const f = s - i
-			// hold each scene for the first 30% of its span, morph during 30-70%
-			const m = smooth(0.3, 0.7, f)
-			idxRef.current = i
-			mixRef.current = m
 			posRef.current = s
-			const a = PRESETS[sc[i].preset], b = PRESETS[sc[i + 1].preset]
-			for (const k in a) paramsRef.current[k] = lerp(a[k], b[k], m)
+			const want = Math.min(max, Math.max(0, Math.round(s)))
+			if (!started) { started = true; from = to = want; prog = 1; Object.assign(paramsRef.current, PRESETS[sc[want].preset]) }
+			else if (want !== to) {
+				// retarget: continue from whichever side the morph had reached, keeping the current physics as the start
+				from = Math.min(max, prog >= 0.5 ? to : from)
+				to = want
+				prog = reduce ? 1 : 0
+				startParams = { ...paramsRef.current }
+			}
+			from = Math.min(from, max); to = Math.min(to, max)
+			prog = Math.min(1, prog + dt / MORPH)
+			const m = smooth(0, 1, prog)
+			fromRef.current = from
+			toRef.current = to
+			mixRef.current = m
+			const b = PRESETS[sc[to].preset]
+			for (const k in b) paramsRef.current[k] = lerp(startParams[k] ?? b[k], b[k], m)
 			// re-render the overlay only when the position visibly changed
 			if (Math.abs(s - shown) > 0.001) { shown = s; setPos(s) }
 			raf = requestAnimationFrame(tick)
@@ -166,13 +180,13 @@ export default function ScrollLab() {
 		return () => { document.body.style.overflow = '' }
 	}, [zoomed])
 
-	const shapeA = useCallback(() => scenesRef.current[idxRef.current].shape, [])
-	const shapeB = useCallback(() => scenesRef.current[Math.min(idxRef.current + 1, scenesRef.current.length - 1)].shape, [])
+	const shapeA = useCallback(() => scenesRef.current[fromRef.current]?.shape ?? 'mark', [])
+	const shapeB = useCallback(() => scenesRef.current[toRef.current]?.shape ?? 'mark', [])
 
 	const canvas = useMemo(() => (
 		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
 			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={mixRef} paramsRef={paramsRef} fxRef={fxRef} focusRef={focusRef}>
-				<Emblems scenes={scenes} idxRef={idxRef} mixRef={mixRef} colors={EMBLEM} />
+				<Emblems scenes={scenes} fromRef={fromRef} toRef={toRef} mixRef={mixRef} colors={EMBLEM} />
 			</Particles>
 		</Canvas>
 	), [base, scenes, shapeA, shapeB])

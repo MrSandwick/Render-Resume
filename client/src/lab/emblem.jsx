@@ -76,9 +76,9 @@ export function Emblem({ text, getW, colors, ease = false }) {
 
 const ICE = { front: '#e4ebf5', back: '#6c788b', frost: '#f2f6fb' }
 
-export function Emblems({ scenes, idxRef, mixRef, colors = ICE }) {
+export function Emblems({ scenes, fromRef, toRef, mixRef, colors = ICE }) {
 	return scenes.map((s, i) => s.type === 'project' && (
 		<Emblem key={s.id} text={initialsOf(s.project.title)} colors={colors}
-			getW={() => { const k = idxRef.current, m = mixRef.current; return (i === k ? 1 - m : 0) + (i === k + 1 ? m : 0) }} />
+			getW={() => { const m = mixRef.current; return (i === fromRef.current ? 1 - m : 0) + (i === toRef.current ? m : 0) }} />
 	))
 }
