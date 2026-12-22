@@ -1,13 +1,13 @@
 // Scene timeline + static copy + shared type styles for the scroll page.
 // Kept in .js so the component files only export components (fast refresh).
 
-// Intro, about, one Work scene (a cluster of crystals; it leads to the projects page) and contact.
+// Intro, about, one Work scene (crystals orbiting a core, one per area; it leads to the projects page) and contact.
 // `count` is how many projects there are, for the link text.
 export function buildScenes(count = 0) {
 	return [
 		{ id: 'intro', type: 'intro', label: 'Home', shape: 'mark', preset: 'calm' },
 		{ id: 'about', type: 'about', label: 'About', shape: 'globe', preset: 'orbit' },
-		{ id: 'work', type: 'work', label: 'Work', shape: 'crystals', preset: 'work', count },
+		{ id: 'work', type: 'work', label: 'Work', shape: 'orbit', preset: 'work', count },
 		{ id: 'contact', type: 'contact', label: 'Contact', shape: 'tower', preset: 'signal' },
 	]
 }

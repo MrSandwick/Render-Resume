@@ -1,6 +1,7 @@
 // Scene content, editorial style: Fraunces headlines with an italic terracotta accent, Geist body text,
 // small "(01) — Section" labels and quiet pill buttons. Ink on warm paper, set beside the particle object.
 import { SIGNAL } from './tower.js'
+import { ORBIT } from './orbit.js'
 import { createElement, useEffect, useState } from 'react'
 import { sendContact } from '../lib/api.js'
 import { CONTACTS } from '../db/contactData.js'
@@ -80,6 +81,7 @@ export function AboutPanel() {
 }
 
 export function WorkPanel({ count, onAll }) {
+	const hover = (k) => () => { ORBIT.hover = k } // swells that area's crystal in the orbit
 	return (
 		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-12rem))] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
 			<Haze />
@@ -87,7 +89,19 @@ export function WorkPanel({ count, onAll }) {
 			<Rv as="h2" i={1} className="mt-3 text-[30px] leading-[1.08] md:text-[42px]" style={serif}>
 				Built across <Accent>the stack.</Accent>
 			</Rv>
-			<Rv as="p" i={2} className={`mt-4 ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
+			<Rv as="p" i={2} className={`mt-4 md:hidden ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
+			<Rv as="ul" i={2} className="mt-6 hidden md:block" onMouseLeave={hover(-1)}>
+				{PROFILE.areas.map((a, k) => (
+					<li key={a} style={{ borderTop: `1px solid ${PAL.line}` }}>
+						<button onClick={onAll} onMouseEnter={hover(k)} onFocus={hover(k)} onBlur={hover(-1)}
+							className="prow flex w-full items-baseline gap-4 py-2.5 text-left" style={{ ...RESET, color: PAL.ink }}>
+							<span className="w-6 text-[12px]" style={{ color: PAL.muted }}>{pad(k + 1)}</span>
+							<span className="ptitle text-[17px]">{a}</span>
+							<span className="parrow ml-auto text-[13px]" style={{ color: PAL.accent }}>→</span>
+						</button>
+					</li>
+				))}
+			</Rv>
 			<Rv i={3} className="mt-6"><Pill onClick={onAll}>{count ? `All ${count} projects` : 'All projects'}</Pill></Rv>
 		</div>
 	)
