@@ -1,6 +1,6 @@
 // Sound for the lab site, made in the browser with the Web Audio API: no audio files to host, download or license.
-// Music: short phrases of soft plucked notes over four warm chords, each followed by a rest. Nothing is held, so there
-// is no hum underneath. Effects: touch (cursor brushing the particles), click, hover tick, whoosh (camera moves), chime (next project), key (typing), send (message fired off).
+// Music: an unbroken line of soft plucked notes wandering through four warm chords. Nothing is held, so there is no hum
+// underneath. Effects: touch (cursor brushing the particles), click, hover tick, whoosh (camera moves), chime (next project), key (typing), send (message fired off).
 // Browsers only allow audio after a user gesture, so it starts on the first click, tap or key press, if sound is on.
 const KEY = 'rr-sound'
 const LEVEL = 0.8
@@ -16,8 +16,7 @@ let timer = 0, nextPhrase = 0, chordIx = 0, lastTick = 0, lastKey = 0, lastTouch
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 const CHORDS = [[57, 62, 66, 69, 74], [59, 62, 66, 71, 74], [55, 62, 67, 71, 74], [57, 64, 69, 71, 76]] // D, Bm, G, Asus2
-const ORDERS = [[0, 1, 2, 3, 4], [0, 2, 1, 3], [0, 3, 2, 4], [0, 1, 3, 2, 1]] // which chord notes a phrase plays, in turn
-const PHRASE = 7.5 // seconds from one phrase to the next: about 3 of notes, then room to breathe
+const ORDERS = [[0, 2, 3, 4, 3, 2, 1, 2], [0, 1, 3, 2, 4, 3, 1, 2], [0, 3, 2, 4, 1, 3, 2, 1], [0, 2, 1, 3, 2, 4, 3, 2]] // which chord notes play, in turn
 const SAND = [62, 64, 66, 69, 71, 74, 76, 78, 81] // D major pentatonic, so any note fits any chord
 const BELLS = [74, 76, 78, 81, 83, 86] // D major pentatonic, high
 
@@ -51,7 +50,7 @@ function build() {
 	lp.connect(master); lp.connect(verb)
 	musicBus = gain(0.8, lp)
 
-	fx = gain(0.5, master)
+	fx = gain(0.26, master) // every effect goes through here: one number sets how loud they are against the music
 	fx.connect(gain(0.35, verb))
 
 	noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -94,11 +93,11 @@ function schedule() {
 	while (nextPhrase < now + 1) {
 		const chord = CHORDS[chordIx++ % CHORDS.length], order = ORDERS[(Math.random() * ORDERS.length) | 0]
 		let t = Math.max(now, nextPhrase)
-		nextPhrase = t + PHRASE
 		for (const k of order) {
 			pluck(hz(chord[k]), t, 0.1 + Math.random() * 0.04, musicBus)
-			t += 0.52 + Math.random() * 0.14 // never quite on a grid, like a person playing
+			t += 0.58 + Math.random() * 0.14 // never quite on a grid, like a person playing
 		}
+		nextPhrase = t // straight on into the next chord, no rest
 	}
 }
 
