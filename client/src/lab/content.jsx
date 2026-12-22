@@ -79,16 +79,16 @@ export function AboutPanel() {
 	)
 }
 
+// laid out like the intro: centred copy on top, the window (drawn on the canvas) below it
 export function WorkPanel({ count, onAll }) {
 	return (
-		<div className="absolute bottom-16 left-6 right-6 md:bottom-auto md:left-[max(5%,calc(30%-12rem))] md:right-auto md:top-1/2 md:w-[24rem] md:-translate-y-1/2">
-			<Haze />
+		<div className="absolute inset-x-6 top-[13%] text-center md:top-[11%]">
 			<Label>(02) — Work</Label>
-			<Rv as="h2" i={1} className="mt-3 text-[30px] leading-[1.08] md:text-[42px]" style={serif}>
+			<Rv as="h2" i={1} className="mt-3 text-[36px] leading-[1.04] md:text-[64px]" style={serif}>
 				Built across <Accent>the stack.</Accent>
 			</Rv>
-			<Rv as="p" i={2} className={`mt-4 ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
-			<Rv i={3} className="mt-6"><Pill onClick={onAll}>{count ? `See all ${count} projects` : 'See all projects'}</Pill></Rv>
+			<Rv as="p" i={2} className={`mx-auto mt-3 max-w-md ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
+			<Rv i={3} className="mt-5"><Pill onClick={onAll}>{count ? `See all ${count} projects` : 'See all projects'}</Pill></Rv>
 		</div>
 	)
 }

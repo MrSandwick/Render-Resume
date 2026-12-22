@@ -44,6 +44,14 @@ export const CSS = `
 .prow:hover .ptitle, .prow:focus-visible .ptitle, .prow[data-sel='true'] .ptitle { transform: translateX(12px); color: #b8431f; }
 .prow .parrow { display: inline-block; opacity: 0; transform: translateX(-8px); transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .prow:hover .parrow, .prow:focus-visible .parrow, .prow[data-sel='true'] .parrow { opacity: 1; transform: none; }
+/* projects carousel: corner brackets around the title, arrows that nudge outward */
+.cbox i { position: absolute; width: 10px; height: 10px; border: 0 solid currentColor; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.cbox .tl { left: 0; top: 0; border-width: 1.5px 0 0 1.5px } .cbox .tr { right: 0; top: 0; border-width: 1.5px 1.5px 0 0 }
+.cbox .bl { left: 0; bottom: 0; border-width: 0 0 1.5px 1.5px } .cbox .br { right: 0; bottom: 0; border-width: 0 1.5px 1.5px 0 }
+.cbox:hover .tl { transform: translate(-4px,-4px) } .cbox:hover .tr { transform: translate(4px,-4px) }
+.cbox:hover .bl { transform: translate(-4px,4px) } .cbox:hover .br { transform: translate(4px,4px) }
+.carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
+.carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
 :is(button, a, input, textarea):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .mlink, .prow .ptitle, .prow .parrow { transition: none !important; } }
 `
@@ -51,5 +59,4 @@ export const CSS = `
 export const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")"
 export const EMBLEM = { front: PAL.accent, back: '#5e2412', frost: PAL.paper }
 export const FX = { ...FX_DEFAULT, size: 0.085, shade: 0.75, base: PAL.ink, hot: PAL.accent, fog: PAL.paper }
-export const STRIP_STEP = 0.62 // projects page film strip: scroll distance per project, in viewport heights
 export const shortTitle = (t) => t.split(/\s[—–]\s|:\s/)[0]

@@ -6,8 +6,7 @@ import App from './App.jsx'
 import TechPage from './pages/techdetails.jsx'
 import ProjectsPage from './pages/projectspage.jsx'
 import Lab from './lab/lab.jsx'
-import ScrollLab from './lab/scroll.jsx'
-import ProjectsLab from './lab/projects.jsx'
+import Site from './lab/scroll.jsx'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -18,8 +17,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 				<Route path="/tech" element={<TechPage />} />\
 				<Route path="/projects" element={<ProjectsPage />} />
 				<Route path="/lab" element={<Lab />} />
-				<Route path="/lab/scroll" element={<ScrollLab />} />
-				<Route path="/lab/projects" element={<ProjectsLab />} />
+				{/* one layout for both lab pages, so their shared canvas never remounts between them */}
+				<Route element={<Site />}>
+					<Route path="/lab/scroll" element={null} />
+					<Route path="/lab/projects" element={null} />
+				</Route>
 			</Routes>
 		</BrowserRouter>
 	</React.StrictMode>

@@ -27,8 +27,8 @@ export function SiteNav({ links, cta, onHome }) {
 	return (
 		<>
 			<button onClick={onHome} aria-label="Back to top"
-				className="fixed left-6 top-5 z-50 text-[26px] leading-none md:left-10"
-				style={{ ...RESET, fontFamily: SERIF, letterSpacing: '-0.03em', color: PAL.ink }}>
+				className="fixed left-6 top-3 z-50 leading-none md:left-10"
+				style={{ ...RESET, fontFamily: SERIF, fontSize: 'clamp(34px, 2.6vw, 44px)', letterSpacing: '-0.03em', color: PAL.ink }}>
 				t<em style={{ color: PAL.accent }}>B</em>
 			</button>
 

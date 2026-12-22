@@ -4,7 +4,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { initialsOf } from './crystal.js'
 
 const LAYERS = 16
 const DEPTH = 0.42 // world units front to back
@@ -72,13 +71,4 @@ export function Emblem({ text, getW, colors, ease = false }) {
 			<mesh geometry={geo} material={frost} position={[0, 0, DEPTH / 2 + 0.12]} scale={1.08} renderOrder={-1} />
 		</group>
 	)
-}
-
-const ICE = { front: '#e4ebf5', back: '#6c788b', frost: '#f2f6fb' }
-
-export function Emblems({ scenes, fromRef, toRef, mixRef, colors = ICE }) {
-	return scenes.map((s, i) => s.type === 'project' && (
-		<Emblem key={s.id} text={initialsOf(s.project.title)} colors={colors}
-			getW={() => { const m = mixRef.current; return (i === fromRef.current ? 1 - m : 0) + (i === toRef.current ? m : 0) }} />
-	))
 }

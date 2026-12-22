@@ -159,14 +159,15 @@ export function buildShapes() {
 
 // Physics presets per scene. Interpolated while scrolling between scenes.
 export const PRESETS = {
-	calm:   { stiffness: 14, damping: 5,   radius: 1.3, push: 140, drift: 0.02, offsetX: 0, offsetY: -0.7, scale: 0.6, spin: 0.12 },
-	loose:  { stiffness: 1.6, damping: 1.4, radius: 1.8, push: 90,  drift: 0.35, offsetX: 2.4, offsetY: 0.5, scale: 0.5, spin: 0.25 },
-	orbit:  { stiffness: 11, damping: 4.5, radius: 1.3, push: 120, drift: 0.02, offsetX: 1.8, offsetY: 0.35, scale: 0.62, spin: 0.55 },
-	work:   { stiffness: 12, damping: 4.5, radius: 1.3, push: 130, drift: 0.05, offsetX: 1.8, offsetY: 0, scale: 0.78, spin: 0.35 },
-	signal: { stiffness: 16, damping: 5, radius: 1.2, push: 110, drift: 0.02, offsetX: 0, offsetY: -0.2, scale: 0.6, spin: 0.25 },
-	shard:  { stiffness: 16, damping: 5.5, radius: 1.2, push: 150, drift: 0.03, offsetX: 0, offsetY: 0, scale: 0.88, spin: 0.3 },
-	tight:  { stiffness: 22, damping: 6.5, radius: 1.1, push: 160, drift: 0.03, offsetX: -0.8, offsetY: 1.3, scale: 0.68, spin: 0.2 },
-	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 1.9, offsetY: 0.8, scale: 0.8, spin: 0.08 },
+	calm:   { stiffness: 14, damping: 5,   radius: 1.3, push: 140, drift: 0.02, offsetX: 0, offsetY: -0.7, scale: 0.6, spin: 0.12, dot: 1 },
+	loose:  { stiffness: 1.6, damping: 1.4, radius: 1.8, push: 90,  drift: 0.35, offsetX: 2.4, offsetY: 0.5, scale: 0.5, spin: 0.25, dot: 1 },
+	orbit:  { stiffness: 11, damping: 4.5, radius: 1.3, push: 120, drift: 0.02, offsetX: 1.8, offsetY: 0.35, scale: 0.62, spin: 0.55, dot: 1 },
+	work:   { stiffness: 18, damping: 6, radius: 1.1, push: 120, drift: 0.03, offsetX: 0, offsetY: -0.85, scale: 0.42, spin: 0.35, dot: 0.62 },
+	carousel: { stiffness: 14, damping: 5, radius: 1.3, push: 150, drift: 0.03, offsetX: 0, offsetY: 0.15, scale: 0.68, spin: 0.4, dot: 1 },
+	signal: { stiffness: 16, damping: 5, radius: 1.2, push: 110, drift: 0.02, offsetX: 0, offsetY: -0.2, scale: 0.6, spin: 0.25, dot: 1 },
+	shard:  { stiffness: 16, damping: 5.5, radius: 1.2, push: 150, drift: 0.03, offsetX: 0, offsetY: 0, scale: 0.88, spin: 0.3, dot: 1 },
+	tight:  { stiffness: 22, damping: 6.5, radius: 1.1, push: 160, drift: 0.03, offsetX: -0.8, offsetY: 1.3, scale: 0.68, spin: 0.2, dot: 1 },
+	settle: { stiffness: 9,  damping: 4,   radius: 1.5, push: 120, drift: 0.05, offsetX: 1.9, offsetY: 0.8, scale: 0.8, spin: 0.08, dot: 1 },
 }
 
 

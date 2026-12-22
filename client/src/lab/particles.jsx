@@ -68,7 +68,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const mix = mixRef.current
 		const A = shapes[typeof shapeA === 'function' ? shapeA() : shapeA]
 		const B = shapes[typeof shapeB === 'function' ? shapeB() : shapeB]
-		const { stiffness, damping, radius, push, drift, offsetX, offsetY, scale, spin } = paramsRef.current
+		const { stiffness, damping, radius, push, drift, offsetX, offsetY, scale, spin, scatter = 0, dot = 1 } = paramsRef.current
 		const fx = fxRef.current
 		const mode = MODE_ID[fx.mode] ?? 0
 
@@ -94,7 +94,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			fz = fo.amt
 		}
 		const zoom = 1 + (ZOOM - 1) * fz
-		mat.current.size = fx.size * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
+		mat.current.size = fx.size * dot * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
 
 		const cam = camRef?.current
 		const fit = vfit * scale * zoom * (1 + (cam?.zoom || 0))
@@ -137,7 +137,15 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			const k = i * 3
 			let tx = A[k] + (B[k] - A[k]) * mix
 			let ty = A[k + 1] + (B[k + 1] - A[k + 1]) * mix
-			const tz = A[k + 2] + (B[k + 2] - A[k + 2]) * mix
+			let tz = A[k + 2] + (B[k + 2] - A[k + 2]) * mix
+			// mid-morph swirl: targets twist around the vertical axis and scatter, so one shape dissolves into the next
+			if (scatter > 0.001) {
+				const ph = i * 0.7548, ang = scatter * (0.5 + 0.35 * ty)
+				const c = Math.cos(ang), s = Math.sin(ang), rx = tx * c - tz * s
+				tz = tx * s + tz * c + Math.cos(ph * 9.3 + t * 1.6) * scatter * 0.9
+				tx = rx + Math.sin(ph * 13.1 + t * 1.9) * scatter * 0.9
+				ty += Math.sin(ph * 7.7 + t * 1.3) * scatter * 0.6 + Math.sin(ph * 3.3) * scatter * 0.5
+			}
 			let x = positions[k], y = positions[k + 1], z = positions[k + 2]
 			let vx = velocities[k], vy = velocities[k + 1], vz = velocities[k + 2]
 
