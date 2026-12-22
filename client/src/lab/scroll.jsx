@@ -15,6 +15,7 @@ import { AboutPanel, ContactPanel, IntroPanel, WorkPanel } from './content.jsx'
 import { ProjectsLayer } from './projects.jsx'
 import { COUNT, MODES, PRESETS, buildShapes } from './shapes.js'
 import { towerAnimator } from './tower.js'
+import { TowerGround } from './ground.jsx'
 import { initialsOf, sampleShard } from './crystal.js'
 import { WINDOW, createStage, keyOf, morphTo, stepStage, weightOf } from './stage.js'
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
@@ -68,7 +69,7 @@ export default function Site() {
 		<div style={{ fontFamily: SANS, color: PAL.ink }}>
 			<style>{CSS}</style>
 			{/* the window sits behind the particles, so they always fly into it from the front */}
-			<PaperBackdrop><AppWindow stage={st} list={list} />{canvas}</PaperBackdrop>
+			<PaperBackdrop><AppWindow stage={st} list={list} /><TowerGround stage={st} />{canvas}</PaperBackdrop>
 			{mode === 'home'
 				? <HomeLayer st={st} list={list} loading={loading} />
 				: <ProjectsLayer st={st} list={list} />}
