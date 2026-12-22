@@ -36,6 +36,21 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	const fog = useRef({ value: new THREE.Color(0, 0, 0) })
 	const fogOn = useRef({ value: 0 })
 	const ptr = useRef({ x: 0, y: 0, vx: 0, vy: 0, init: false })
+	// the real cursor, from window events. three.js reports (0, 0) -- the middle of the screen -- until the first move over
+	// the canvas, which made particles react to a cursor that was not there; until a real event arrives, nothing reacts
+	const real = useRef({ x: 0, y: 0, seen: false })
+	useEffect(() => {
+		const move = (e) => { real.current.x = (e.clientX / window.innerWidth) * 2 - 1; real.current.y = -((e.clientY / window.innerHeight) * 2 - 1); real.current.seen = true }
+		const leave = () => { real.current.seen = false } // cursor left the window: let the particles rest
+		window.addEventListener('pointermove', move, { passive: true })
+		window.addEventListener('pointerdown', move, { passive: true })
+		document.documentElement.addEventListener('pointerleave', leave)
+		return () => {
+			window.removeEventListener('pointermove', move)
+			window.removeEventListener('pointerdown', move)
+			document.documentElement.removeEventListener('pointerleave', leave)
+		}
+	}, [])
 	const baseKey = useRef('')
 	const baseCol = useMemo(() => new Float32Array(COUNT * 3), [])
 	const energy = useMemo(() => new Float32Array(COUNT), [])
@@ -61,7 +76,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		)
 	}, [])
 
-	useFrame(({ pointer, clock }, dt) => {
+	useFrame(({ clock }, dt) => {
+		const pointer = real.current
 		dt = Math.min(dt, 1 / 30)
 		const t = clock.elapsedTime
 		onFrame?.(dt)
@@ -114,9 +130,11 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		if (fx.fog) { fog.current.value.set(fx.fog); fogOn.current.value = 1 } else fogOn.current.value = 0
 
 		// pointer position and smoothed velocity in group-local space
-		const px = (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) * Math.cos(rotY)
-		const py = ((pointer.y * viewport.height) / 2 - group.current.position.y) / fit
+		const FAR = 1e4 // no cursor yet: far outside every effect's reach
+		const px = pointer.seen ? (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) * Math.cos(rotY) : FAR
+		const py = pointer.seen ? ((pointer.y * viewport.height) / 2 - group.current.position.y) / fit : FAR
 		const p = ptr.current
+		if (!pointer.seen) p.init = false // so the first real position does not read as a huge jump
 		if (!p.init) { p.x = px; p.y = py; p.init = true }
 		const ivx = (px - p.x) / Math.max(dt, 1e-3), ivy = (py - p.y) / Math.max(dt, 1e-3)
 		const clampV = (v) => Math.max(-14, Math.min(14, v))
