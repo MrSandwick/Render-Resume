@@ -50,7 +50,7 @@ function build() {
 	lp.connect(master); lp.connect(verb)
 	musicBus = gain(0.8, lp)
 
-	fx = gain(0.26, master) // every effect goes through here: one number sets how loud they are against the music
+	fx = gain(0.12, master) // every effect goes through here: one number sets how loud they are against the music
 	fx.connect(gain(0.35, verb))
 
 	noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
