@@ -18,7 +18,7 @@ export const PROFILE = {
 	status: 'Open to internships and collaborations.',
 	areas: ['Full-stack', 'DevOps', 'Networking', 'Mobile', 'Machine learning'],
 	bio: [
-		'Senior at National Louis University, finishing a B.S. in Computer Science & Information Systems. I am a full-stack developer who likes owning a project end to end, from the interface to the infrastructure it runs on.',
+		'Recent graduate of National Louis University with a B.S. in Computer Science & Information Systems. I am a full-stack developer who likes owning a project end to end, from the interface to the infrastructure it runs on.',
 		'My work spans web and mobile apps, DevOps and cloud-native infrastructure, networking, and applied machine learning. I care about software that is precise under the hood and a pleasure to use.',
 	],
 	facts: [
