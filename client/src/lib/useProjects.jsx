@@ -65,7 +65,7 @@ export function useProjects(params = {}) {
 			.finally(() => setLoading(false))
 
 		return () => ac.abort()
-	}, [key, attempt])
+	}, [key, attempt]) // eslint-disable-line react-hooks/exhaustive-deps -- key is params as a string, so a new but equal object does not refetch
 
 	const retry = useCallback(() => setAttempt((n) => n + 1), [])
 	return { data, error, loading, retry }

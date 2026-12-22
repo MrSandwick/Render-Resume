@@ -12,15 +12,10 @@
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/geist": "^5.3.1",
-    "@react-three/drei": "^10.7.5",
     "@react-three/fiber": "^9.3.0",
-    "@react-three/postprocessing": "^3.0.4",
-    "framer-motion": "^12.23.16",
-    "postprocessing": "^6.37.8",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.9.1",
-    "react-router-hash-link": "^2.4.3",
     "three": "^0.180.0"
   },
   "devDependencies": {

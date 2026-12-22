@@ -1,4 +1,4 @@
-// Projects page (/lab/projects): a one-object carousel on the shared canvas. One project crystal at a time in the
+// Projects page (/projects): a one-object carousel on the shared canvas. One project crystal at a time in the
 // centre; stepping swirls it apart and re-forms it as the next one. Arrows either side, ← → keys, the wheel or a swipe
 // step through; the title sits in brackets at the bottom between its faded neighbours and scrambles into the next.
 // Click the crystal to fly into it and read the project.
@@ -160,7 +160,7 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 	}, [open])
 
 	const links = [
-		{ label: 'Home', onClick: () => navigate('/lab/scroll') },
+		{ label: 'Home', onClick: () => navigate('/') },
 		{ label: 'Work', active: true, onClick: close },
 	]
 	const p = list[idx]
@@ -169,7 +169,7 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 
 	return (
 		<>
-			<SiteNav hidden={page.open} links={links} cta={{ label: 'Say hello', onClick: () => navigate('/lab/scroll#contact') }} onHome={() => navigate('/lab/scroll')} />
+			<SiteNav hidden={page.open} links={links} cta={{ label: 'Say hello', onClick: () => navigate('/#contact') }} onHome={() => navigate('/')} />
 
 			{failed && (
 				<div role="alert" className="fixed inset-x-0 bottom-[7%] z-10 flex flex-col items-center gap-2 px-6 text-center">

@@ -1,11 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { HashLink } from 'react-router-hash-link';
-import App from './App.jsx'
-import TechPage from './pages/techdetails.jsx'
-import ProjectsPage from './pages/projectspage.jsx'
-import Lab from './lab/lab.jsx'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Site from './lab/scroll.jsx'
 import './index.css'
 
@@ -13,15 +8,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 	<React.StrictMode>
 		<BrowserRouter>
 			<Routes>
-				<Route path="/" element={<App />} />
-				<Route path="/tech" element={<TechPage />} />\
-				<Route path="/projects" element={<ProjectsPage />} />
-				<Route path="/lab" element={<Lab />} />
-				{/* one layout for both lab pages, so their shared canvas never remounts between them */}
+				{/* one layout for both pages, so their shared canvas never remounts between them */}
 				<Route element={<Site />}>
-					<Route path="/lab/scroll" element={null} />
-					<Route path="/lab/projects" element={null} />
+					<Route path="/" element={null} />
+					<Route path="/projects" element={null} />
 				</Route>
+				{/* old addresses (the redesign's preview under /lab, the retired /tech page) still land somewhere useful */}
+				<Route path="/lab/projects" element={<Navigate to="/projects" replace />} />
+				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 		</BrowserRouter>
 	</React.StrictMode>

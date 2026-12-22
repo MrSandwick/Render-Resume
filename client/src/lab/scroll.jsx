@@ -1,4 +1,4 @@
-// The lab site: one persistent particle canvas shared by home (/lab/scroll) and the projects page (/lab/projects).
+// The site: one persistent particle canvas shared by home (/) and the projects page (/projects).
 // It is mounted once by a layout route, so the canvas never reloads between them: the Work window's fly-through
 // lands on the projects carousel in one continuous move. Each page is a layer that drives the shared stage.
 // Home: scroll picks the scene (intro, about, work, contact); the object morphs to it on a timer.
@@ -29,7 +29,7 @@ const CYCLE = 5.5 // seconds each project crystal shows in the Work window
 
 export default function Site() {
 	const { pathname } = useLocation()
-	const mode = pathname.startsWith('/lab/projects') ? 'projects' : 'home'
+	const mode = pathname.startsWith('/projects') ? 'projects' : 'home'
 	const base = useMemo(buildShapes, [])
 	const { data, loading, error, retry } = useProjects()
 	const list = useMemo(() => featuredFirst(data), [data])
@@ -162,7 +162,7 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 		sound.whoosh(1.2, 'in')
 		morphTo(st, keyOf(listRef.current, st.car), 'carousel', { dur: 1.25 })
 		clearTimeout(timer.current)
-		timer.current = setTimeout(() => { st.win.target = 0; navigate('/lab/projects') }, 1000)
+		timer.current = setTimeout(() => { st.win.target = 0; navigate('/projects') }, 1000)
 	}, [st, navigate])
 	const flyRef = useRef(flyIn)
 	flyRef.current = flyIn
@@ -214,7 +214,7 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 	}, [cur])
 	const at = (t) => scenes.findIndex((x) => x.type === t)
 	const workAt = at('work')
-	const links = list.length ? [{ label: 'Work', note: list.length === 1 ? 'One project' : `All ${list.length} projects`, active: curScene.type === 'work', onClick: () => (cur === workAt ? flyIn() : navigate('/lab/projects')) }] : []
+	const links = list.length ? [{ label: 'Work', note: list.length === 1 ? 'One project' : `All ${list.length} projects`, active: curScene.type === 'work', onClick: () => (cur === workAt ? flyIn() : navigate('/projects')) }] : []
 	const panel = (sc) => {
 		if (sc.type === 'intro') return <IntroPanel onWork={() => goTo(workAt)} />
 		if (sc.type === 'about') return <AboutPanel />
