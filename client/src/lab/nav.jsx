@@ -1,5 +1,6 @@
 // Top bar: wordmark, inline links and a terracotta CTA pill on desktop; a Menu overlay on mobile.
 // Driven by plain data so every lab page can supply its own links:
+//   hidden: fades the bar out while a page covers it
 //   links: [{ label, onClick, active, subs?: [{ label, onClick }] }], cta: { label, onClick }
 import { useEffect, useRef, useState } from 'react'
 import { CONTACTS } from '../db/contactData.js'
@@ -19,7 +20,7 @@ export function MenuButton({ x, className = '', ...rest }) {
 	)
 }
 
-export function SiteNav({ links, cta, onHome }) {
+export function SiteNav({ links, cta, onHome, hidden = false }) {
 	const [open, setOpen] = useState(false)
 	const [picked, setPicked] = useState(-1) // the row just tapped
 	const btn = useRef(null)
@@ -54,13 +55,14 @@ export function SiteNav({ links, cta, onHome }) {
 	return (
 		<>
 			<button onClick={onHome} aria-label="Back to top"
-				className="fixed left-6 top-3 z-50 leading-none md:left-10"
-				style={{ ...RESET, fontFamily: SERIF, fontSize: 'clamp(34px, 2.6vw, 44px)', letterSpacing: '-0.03em', color: PAL.ink }}>
+				inert={hidden}
+				className="fixed left-6 top-3 z-50 leading-none transition-opacity duration-500 md:left-10"
+				style={{ ...RESET, fontFamily: SERIF, fontSize: 'clamp(34px, 2.6vw, 44px)', letterSpacing: '-0.03em', color: PAL.ink, opacity: hidden ? 0 : 1 }}>
 				t<em style={{ color: PAL.accent }}>B</em>
 			</button>
 
 			{/* desktop links */}
-			<div className="fixed right-10 top-5 z-50 hidden items-center gap-7 md:flex">
+			<div inert={hidden} className="fixed right-10 top-5 z-50 hidden items-center gap-7 transition-opacity duration-500 md:flex" style={{ opacity: hidden ? 0 : 1 }}>
 				{links.map((it) => (
 					<button key={it.label} onClick={it.onClick} className="nlink text-[13px] font-medium" aria-current={!!it.active}
 						style={{ ...RESET, color: it.active ? PAL.ink : PAL.muted }}>

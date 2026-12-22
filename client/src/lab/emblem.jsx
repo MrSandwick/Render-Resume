@@ -26,8 +26,10 @@ function makeTexture(text, blur = 0) {
 	return t
 }
 
+// getTurn() is how far the crystal has turned on an open project page: the letters turn back by as much, so the crystal
+// revolves around initials that stay readable (side-on, the layer stack would show its gaps).
 // getW() returns how formed this emblem's object is (0..1); with ease the opacity follows it smoothly.
-export function Emblem({ text, getW, colors, ease = false }) {
+export function Emblem({ text, getW, getTurn, colors, ease = false }) {
 	const group = useRef()
 	const shown = useRef(0)
 	const tex = useMemo(() => makeTexture(text), [text])
@@ -51,6 +53,7 @@ export function Emblem({ text, getW, colors, ease = false }) {
 
 	useFrame((_, dt) => {
 		const w = getW()
+		group.current.rotation.y = -(getTurn?.() || 0)
 		// appear late in the morph, once the shard is mostly formed
 		const t = Math.min(1, Math.max(0, (w - 0.55) / 0.4))
 		const target = t * t * (3 - 2 * t)

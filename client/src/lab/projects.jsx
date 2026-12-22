@@ -153,7 +153,7 @@ export function ProjectsLayer({ st, list }) {
 
 	return (
 		<>
-			<SiteNav links={links} cta={{ label: 'Say hello', onClick: () => navigate('/lab/scroll#contact') }} onHome={() => navigate('/lab/scroll')} />
+			<SiteNav hidden={page.open} links={links} cta={{ label: 'Say hello', onClick: () => navigate('/lab/scroll#contact') }} onHome={() => navigate('/lab/scroll')} />
 
 			{n > 0 && p && (
 				<div className="scene pointer-events-none fixed inset-0 z-10 transition-opacity duration-500" data-live="true" style={{ opacity: ui }}>

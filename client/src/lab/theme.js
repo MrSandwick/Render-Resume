@@ -50,6 +50,9 @@ export const CSS = `
 .cbox:hover .bl { transform: translate(-4px,4px) } .cbox:hover .br { transform: translate(4px,4px) }
 .carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
+/* open project page: paper you can see the turning crystal through, denser under the text column */
+.pveil { --veil: rgba(250,248,242,.84); }
+@media (min-width: 48rem) { .pveil { --veil: linear-gradient(90deg, rgba(250,248,242,.45) 0%, rgba(250,248,242,.86) calc(50% - 20rem), rgba(250,248,242,.86) calc(50% + 17rem), rgba(250,248,242,.35) calc(50% + 32rem)); } }
 /* mobile menu: a terracotta circle grows out of the button with the paper sheet chasing it; rows rise out of their
    masks, hairlines and arrows draw in. A tapped row leans italic while the others step back, then the sheet closes. */
 .mwipe, .mnav { --at: calc(100% - 3.6rem) 2.1rem; visibility: hidden; clip-path: circle(0px at var(--at)); }

@@ -22,7 +22,11 @@ function useDotTexture() {
 	}, [])
 }
 
-const ZOOM = 4.6 // how far the camera flies into the object on click
+// An open project page (focus 0 -> 1), after igloo.inc: the object grows but stays whole, moves beside the text, turns
+// slowly on its axis, breathes, leans toward the cursor and sheds a cloud of dust that floats around it.
+const ZOOM = 1.75
+const TURN = 0.2 // radians per second
+const DUST = 11 // one particle in this many leaves the surface
 
 // optional: onFrame(dt) runs before the physics (scenes can move their targets), fade[i] blends a particle into the
 // fog colour (0..1), camRef { y, zoom, anchor } shifts and zooms the view for scene animations
@@ -54,6 +58,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	const baseKey = useRef('')
 	const baseCol = useMemo(() => new Float32Array(COUNT * 3), [])
 	const energy = useMemo(() => new Float32Array(COUNT), [])
+	const calm = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+	const page = useRef({ turn: 0, leanX: 0, leanY: 0 }) // the open page's own rotation
 	const hot = useMemo(() => new THREE.Color(), [])
 
 	const { positions, velocities, colors } = useMemo(() => ({
@@ -101,7 +107,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		hot.set(fx.hot)
 		const vfit = Math.min(1, viewport.width / (viewport.width < viewport.height ? 6.2 : 9)) // portrait gets a larger scene
 
-		// click-to-zoom: ease the camera into the object (focus 0 -> 1), centring it and holding the sway still
+		// click-to-zoom: ease the camera into the object (focus 0 -> 1), centring it and trading the sway for a slow full turn
 		const fo = focusRef?.current
 		let fz = 0
 		if (fo) {
@@ -118,20 +124,33 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// sideways offset scales with the visible width, so an object keeps the same spot (0.5 + offsetX / 9 of the screen)
 		// on any landscape screen; none in portrait
 		const baseX = viewport.width > viewport.height ? (offsetX * viewport.width) / 9 : 0
-		group.current.position.x = baseX * (1 - fz)
+		// beside the text column on landscape screens, behind it on phones
+		const besideX = viewport.width > viewport.height ? Math.min(3.5, viewport.width * 0.24) : 0
+		group.current.position.x = baseX * (1 - fz) + besideX * fz
 		group.current.position.y = ((offsetY || 0) * (1 - fz)) + Math.sin(t * 0.8) * fx.bob
 		if (cam) group.current.position.y -= ((cam.anchor || 0) * (cam.zoom || 0) / (1 + (cam.zoom || 0)) + (cam.y || 0)) * fit
 		// idle: slow sway (like igloo's figure), optional continuous turn, small tilt
 		const still = 1 - fz
-		const rotY = (fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)) * still
+		const pg = page.current
+		if (fo?.target) pg.turn += calm ? 0 : dt * TURN * fz
+		else if (pg.turn) { // closing: come back to the front the short way round
+			pg.turn = Math.atan2(Math.sin(pg.turn), Math.cos(pg.turn)) * Math.exp(-dt * 3.2)
+			if (Math.abs(pg.turn) < 1e-3) pg.turn = 0
+		}
+		if (fo) fo.turn = pg.turn // the initials inside read this to keep facing the viewer
+		const lean = pointer.seen && !calm ? fz : 0, ease = 1 - Math.exp(-dt * 2.5)
+		pg.leanY += (pointer.x * 0.3 * lean - pg.leanY) * ease
+		pg.leanX += (-pointer.y * 0.16 * lean - pg.leanX) * ease
+		const rotY = (fx.turn * t + Math.sin(t * 0.45) * (fx.sway + spin)) * still + pg.turn + pg.leanY
 		group.current.rotation.y = rotY
-		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin) * still
+		group.current.rotation.x = Math.sin(t * 0.35 + 1) * 0.06 * (fx.sway + spin) * still + pg.leanX
+		const cosY = Math.cos(rotY), sinY = Math.sin(rotY)
 		shade.current.value = fx.shade
 		if (fx.fog) { fog.current.value.set(fx.fog); fogOn.current.value = 1 } else fogOn.current.value = 0
 
-		// pointer position and smoothed velocity in group-local space
+		// pointer position and smoothed velocity in the group's scale, but as seen from the front (not turned with it)
 		const FAR = 1e4 // no cursor yet: far outside every effect's reach
-		const px = pointer.seen ? (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) * Math.cos(rotY) : FAR
+		const px = pointer.seen ? (((pointer.x * viewport.width) / 2 - group.current.position.x) / fit) : FAR
 		const py = pointer.seen ? ((pointer.y * viewport.height) / 2 - group.current.position.y) / fit : FAR
 		const p = ptr.current
 		if (!pointer.seen) p.init = false // so the first real position does not read as a huge jump
@@ -164,10 +183,21 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				tx = rx + Math.sin(ph * 13.1 + t * 1.9) * scatter * 0.9
 				ty += Math.sin(ph * 7.7 + t * 1.3) * scatter * 0.6 + Math.sin(ph * 3.3) * scatter * 0.5
 			}
+			if (fz > 0.001) {
+				if (i % DUST === 0) { // dust: slow closed orbits in a wide cloud around the object
+					const a = i * 2.399 + t * 0.05, r = 1.9 + ((i * 0.618) % 1) * 4.2
+					tx += (Math.cos(a) * r + Math.sin(t * 0.21 + i) * 0.5 - tx) * fz
+					ty += ((((i * 0.7548) % 1) - 0.5) * 6.6 + Math.sin(t * 0.17 + i * 1.7) * 0.7 - ty) * fz
+					tz += (Math.sin(a) * r * 0.6 - tz) * fz
+				} else if (!calm) { // the surface breathes: a slow wave travels up it
+					const s = 1 + Math.sin(ty * 1.5 - t * 0.9) * 0.05 * fz
+					tx *= s; tz *= s
+				}
+			}
 			let x = positions[k], y = positions[k + 1], z = positions[k + 2]
 			let vx = velocities[k], vy = velocities[k + 1], vz = velocities[k + 2]
 
-			const dx = x - px, dy = y - py
+			const dx = x * cosY + z * sinY - px, dy = y - py // where the particle appears on screen, however far it has turned
 			const d2 = dx * dx + dy * dy
 			const near = d2 < r2
 
@@ -186,6 +216,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				const d = Math.sqrt(d2) + 0.001
 				const f = 1 - d / rad
 				const nx = dx / d, ny = dy / d
+				const vx0 = vx
 				switch (mode) {
 					case 1: // igloo: drag along the cursor's motion, light repel
 						vx += pvx * fx.drag * f * 12 * dt + nx * f * push * 0.25 * dt
@@ -212,6 +243,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 						vy += ny * f * push * dt
 						vz += (Math.random() - 0.3) * f * push * 0.2 * dt
 				}
+				const side = vx - vx0 // the sideways push is in screen space: turn it back into the object's own axes
+				vx = vx0 + side * cosY; vz += side * sinY
 			}
 
 			if (fx.gravity) vy -= fx.gravity * dt * Math.min(1, energy[i] * 3)
