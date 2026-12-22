@@ -51,17 +51,16 @@ export const CSS = `
 .carr { opacity: .7; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1); }
 .carr:hover { opacity: 1; color: #b8431f !important; } .carr[data-dir='-1']:hover { transform: translateX(-6px) } .carr[data-dir='1']:hover { transform: translateX(6px) }
 /* open project page: paper you can see the turning crystal through, denser under the text column. Once the camera has
-   settled beside the text (data-settled), a second, clearer sheet fades in on that side (gradients cannot transition). */
+   settled beside the text (data-settled), the right side clears. Only one layer ever fades (::after, an extra film over
+   the right side), so the sheet behind the text never changes: crossfading two see-through layers dips mid-way. */
 .pveil { isolation: isolate; }
-.pveil::before, .pveil::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity 2.6s cubic-bezier(.45,0,.25,1); }
+.pveil::before, .pveil::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .pveil::before { background: rgba(250,248,242,.97); }
-.pveil::after { opacity: 0; }
 @media (min-width: 48rem) {
-  .pveil::before { background: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.85) calc(50% + 38rem)); }
-  /* settled: the same sheet under the text, clearer on the right where the crystal now stands */
-  .pveil::after { background: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.55) calc(50% + 30rem)); }
-  .pveil[data-settled='true']::before { opacity: 0; }
-  .pveil[data-settled='true']::after { opacity: 1; }
+  .pveil::before { background: linear-gradient(90deg, rgba(250,248,242,.85) calc(50% - 38rem), rgba(250,248,242,.975) calc(50% - 20rem), rgba(250,248,242,.975) calc(50% + 20rem), rgba(250,248,242,.55) calc(50% + 30rem)); }
+  /* .67 over .55 makes .85, the deep-zoom value on the right */
+  .pveil::after { background: linear-gradient(90deg, rgba(250,248,242,0) calc(50% + 20rem), rgba(250,248,242,.67) calc(50% + 30rem)); transition: opacity 2.6s cubic-bezier(.45,0,.25,1); }
+  .pveil[data-settled='true']::after { opacity: 0; }
 }
 /* mobile menu: a terracotta circle grows out of the button with the paper sheet chasing it; rows rise out of their
    masks, hairlines and arrows draw in. A tapped row leans italic while the others step back, then the sheet closes. */
