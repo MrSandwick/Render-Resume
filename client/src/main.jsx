@@ -13,8 +13,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 					<Route path="/" element={null} />
 					<Route path="/projects" element={null} />
 				</Route>
-				{/* old addresses (the redesign's preview under /lab, the retired /tech page) still land somewhere useful */}
-				<Route path="/lab/projects" element={<Navigate to="/projects" replace />} />
+				{/* any other address (a typo, the retired /tech page) goes home instead of showing an empty page */}
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 		</BrowserRouter>
