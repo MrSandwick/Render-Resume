@@ -14,6 +14,9 @@ export const CSS = `
 .scene[data-live='true'] { opacity: 1; visibility: visible; transition: opacity .12s ease, visibility 0s; }
 @keyframes rv { from { opacity: 0; transform: translateY(28px); filter: blur(8px) } to { opacity: 1; transform: none; filter: blur(0) } }
 .scene[data-live='true'] .rv { animation: rv 1s cubic-bezier(.16,.84,.24,1) both; animation-delay: calc(160ms + var(--i, 0) * 100ms); }
+/* phones: the same rise and fade without the blur, which is costly to animate across a whole paragraph */
+@keyframes rvp { from { opacity: 0; transform: translateY(28px) } to { opacity: 1; transform: none } }
+@media (pointer: coarse) { .scene[data-live='true'] .rv { animation-name: rvp; } }
 @media (prefers-reduced-motion: reduce) { .scene, .scene .rv { transition: none !important; animation: none !important } }
 /* pill buttons: lift, a colour wipe from below, arrow that slides out and back in */
 .btn-pill { position: relative; overflow: hidden; isolation: isolate; transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1); }

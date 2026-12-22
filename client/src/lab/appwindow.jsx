@@ -8,9 +8,14 @@ import { PRESETS } from './shapes.js'
 import { H_WORLD, WINDOW, smooth } from './stage.js'
 import { shortTitle } from './theme.js'
 import { PAL, SANS } from './scenes.js'
+import { PHONE } from './device.js'
 
 const MONO = '"Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace'
 const { hw: HW, top: TOP, bottom: BOTTOM, card: CW } = WINDOW
+// soft drop shadows are blur filters: fine on a desktop graphics card, slow to draw on a phone. Phones get a flat
+// translucent copy of the shape instead (the same trick the paper cuts inside use)
+const SHADOW = PHONE ? undefined : 'url(#aw-card)'
+const Flat = ({ d, dy = 6, op = 0.13, ...rest }) => PHONE ? <path d={d} fill="#4a3420" opacity={op} transform={`translate(0 ${dy})`} {...rest} /> : null
 
 // rounded rectangle path, centred horizontally, from y0 to y1
 const rrect = (hw, y0, y1, r) =>
@@ -79,9 +84,6 @@ function Scene({ hh, id }) {
 				<linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
 					<stop offset="0" stopColor="#f6e9d8" /><stop offset="1" stopColor="#efc6a3" />
 				</linearGradient>
-				<filter id={`${id}-sh`} x="-20%" y="-30%" width="140%" height="160%">
-					<feDropShadow dx="0" dy="-3" stdDeviation="4" floodColor="#5a3b22" floodOpacity="0.28" />
-				</filter>
 			</defs>
 			<g clipPath={`url(#${id}-clip)`}>
 				<rect x={-HW} y={-h2} width={HW * 2} height={hh} fill={`url(#${id}-sky)`} />
@@ -120,6 +122,7 @@ function Scene({ hh, id }) {
 export function AppWindow({ stage, list }) {
 	const root = useRef(null)
 	const svg = useRef(null)
+	const top = useRef(null) // the prompt's own layer
 	const [portrait, setPortrait] = useState(() => window.innerHeight > window.innerWidth)
 	const [car, setCar] = useState(stage.car)
 	const hh = portrait ? WINDOW.hhPort : WINDOW.hhLand
@@ -138,7 +141,9 @@ export function AppWindow({ stage, list }) {
 					el.style.willChange = 'transform, opacity' // its own compositor layer: moves, scales and fades without repainting the SVG
 				if (Math.abs(L.P - lastP) > 1e-5) {
 					lastP = L.P
-					Object.assign(svg.current.style, { width: `${vb.w * L.P}px`, height: `${vb.h * L.P}px`, left: `${vb.x * L.P}px`, top: `${vb.y * L.P}px` })
+					const box = { width: `${vb.w * L.P}px`, height: `${vb.h * L.P}px`, left: `${vb.x * L.P}px`, top: `${vb.y * L.P}px` }
+					Object.assign(svg.current.style, box)
+					Object.assign(top.current.style, box)
 				}
 				// the content area follows the crystal as it rises to the carousel's spot, and swells until we are through
 				const f = smooth(0, 1, win.fly)
@@ -157,7 +162,8 @@ export function AppWindow({ stage, list }) {
 	const y0 = -h2 - TOP, y1 = h2 + BOTTOM // the card's top and bottom
 	const hole = (inset) => rrect(HW - inset, -h2 + inset, h2 - inset, 16 - inset * 0.4)
 	const back = (dx, dy, rot, fill) => (
-		<g transform={`translate(${dx} ${dy}) rotate(${rot})`} filter="url(#aw-card)">
+		<g transform={`translate(${dx} ${dy}) rotate(${rot})`} filter={SHADOW}>
+			<Flat d={rrect(CW, y0, y1, 24)} />
 			<path d={rrect(CW, y0, y1, 24)} fill={fill} />
 			<path d={`M${-CW} ${-h2 - 14}H${CW}`} stroke={PAL.ink} strokeWidth="1.5" opacity="0.18" />
 		</g>
@@ -179,16 +185,20 @@ export function AppWindow({ stage, list }) {
 				{back(32, -10, 1.1, '#e6d9c1')}
 				{/* the recess: terracotta and sand rims inside the front card's opening */}
 				<path d={rrect(CW - 4, y0 + 4, y1 - 4, 22) + hole(20)} fillRule="evenodd" fill="#c45a35" />
-				<path d={rrect(CW - 4, y0 + 4, y1 - 4, 22) + hole(10)} fillRule="evenodd" fill="#e7dbc4" filter="url(#aw-card)" />
+				<path d={rrect(CW - 4, y0 + 4, y1 - 4, 22) + hole(10)} fillRule="evenodd" fill="#e7dbc4" filter={SHADOW} />
 				<Scene hh={hh} id="aw" />
 				{/* the front card: title bar, opening, prompt bar */}
-				<path d={rrect(CW, y0, y1, 24) + hole(0)} fillRule="evenodd" fill="#f7f2e8" filter="url(#aw-card)" />
+				<Flat d={rrect(CW, y0, y1, 24) + hole(0)} fillRule="evenodd" />
+				<path d={rrect(CW, y0, y1, 24) + hole(0)} fillRule="evenodd" fill="#f7f2e8" filter={SHADOW} />
 				<path d={`M${-CW + 18} ${-h2 - 14}H${CW - 18}`} stroke={PAL.ink} strokeWidth="1.5" opacity="0.15" />
 				{[['#c45a35', 0], ['#dcae5a', 1], ['#7f9a6e', 2]].map(([c, k]) => (
-					<circle key={c} cx={-CW + 46 + k * 34} cy={y0 + 38} r="10" fill={c} filter="url(#aw-card)" />
+					<circle key={c} cx={-CW + 46 + k * 34} cy={y0 + 38} r="10" fill={c} filter={SHADOW} />
 				))}
 				<text x="0" y={y0 + 46} textAnchor="middle" style={{ fontFamily: MONO, fontSize: portrait ? 26 : 22, fill: PAL.muted }}>~/work — projects</text>
 				{!portrait && <text x={CW - 30} y={y0 + 46} textAnchor="end" style={{ fontFamily: SANS, fontSize: 18, fill: PAL.muted, opacity: 0.8 }}>{n} items</text>}
+			</svg>
+			{/* the prompt types and blinks: drawn in its own layer, so it never makes the browser redraw the whole window */}
+			<svg ref={top} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} className="absolute overflow-visible" style={{ willChange: 'transform' }}>
 				<Prompt project={p} y={h2 + BOTTOM * 0.58} size={fs} portrait={portrait} />
 			</svg>
 		</div>
