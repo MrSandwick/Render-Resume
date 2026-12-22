@@ -11,6 +11,7 @@ import { keyOf, morphTo } from './stage.js'
 import { sound } from './sound.js'
 import { shortTitle } from './theme.js'
 import { PAL, RESET, SERIF, pad } from './scenes.js'
+import { PHONE } from './device.js'
 
 const SETTLE_MS = 4000 // an open project holds the deep zoom this long, then the camera glides out beside the text
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/+*'
@@ -136,7 +137,9 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 			const vfit = Math.min(1, W / (vh > vw ? 6.2 : 9))
 			const p = PRESETS.carousel, k = (vfit * p.scale * vh) / H
 			const dx = x - vw / 2, dy = y - vh * (0.5 - p.offsetY / H)
-			return Math.abs(dx) < 2.3 * k && Math.abs(dy) < 3.1 * k
+			// a mouse can open anywhere on the crystal; a finger only on the letters, so a swipe that starts on the
+			// crystal (or a tap that wobbles) steps the carousel instead of opening the project
+			return PHONE ? Math.abs(dx) < 1.35 * k && Math.abs(dy) < 1 * k : Math.abs(dx) < 2.3 * k && Math.abs(dy) < 3.1 * k
 		}
 		const blocked = (t) => !!t.closest?.('button,a,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !pageRef.current.open && !blocked(e.target) && onCrystal(e.clientX, e.clientY) ? 'pointer' : '' }
@@ -145,7 +148,7 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 		const onUp = (e) => {
 			const d = down; down = null
 			if (!d || e.button > 0 || pageRef.current.open || blocked(e.target)) return
-			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
+			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > (e.pointerType === 'touch' ? 8 : 14) || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
 			if (onCrystal(e.clientX, e.clientY)) open()
 		}
 		window.addEventListener('pointermove', move)
@@ -207,10 +210,10 @@ export function ProjectsLayer({ st, list, failed, retry }) {
 								style={{ ...RESET, color: PAL.muted, opacity: 0.55 }} tabIndex={-1}>
 								<Scramble text={title(idx - 1)} />
 							</button>
-							<button onClick={open} className="cbox pointer-events-auto relative text-center" aria-label={`Open ${p.title}`}
+							<button onClick={open} className="cbox pointer-events-auto relative min-w-0 max-w-full text-center" aria-label={`Open ${p.title}`}
 								style={{ ...RESET, padding: '0.55rem 1.6rem', color: PAL.ink }}>
 								<i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
-								<Scramble text={title(idx)} className="block whitespace-nowrap text-[22px] leading-tight md:text-[26px]" style={{ fontFamily: SERIF, letterSpacing: '-0.02em' }} />
+								<Scramble text={title(idx)} className="block text-[20px] leading-tight [text-wrap:balance] md:whitespace-nowrap md:text-[26px]" style={{ fontFamily: SERIF, letterSpacing: '-0.02em' }} />
 							</button>
 							<button onClick={() => step(1)} className="pointer-events-auto hidden w-[12rem] truncate text-left text-[13px] md:block"
 								style={{ ...RESET, color: PAL.muted, opacity: 0.55 }} tabIndex={-1}>
