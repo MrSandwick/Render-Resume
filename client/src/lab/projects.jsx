@@ -120,16 +120,25 @@ export function ProjectsLayer({ st, list }) {
 			const vfit = Math.min(1, W / (vh > vw ? 6.2 : 9))
 			const p = PRESETS.carousel, k = (vfit * p.scale * vh) / H
 			const dx = x - vw / 2, dy = y - vh * (0.5 - p.offsetY / H)
-			return Math.abs(dx) < 1.7 * k && Math.abs(dy) < 2.5 * k
+			return Math.abs(dx) < 2.3 * k && Math.abs(dy) < 3.1 * k
 		}
 		const blocked = (t) => !!t.closest?.('button,a,nav,[role=dialog]')
 		const move = (e) => { document.body.style.cursor = !pageRef.current.open && !blocked(e.target) && onCrystal(e.clientX, e.clientY) ? 'pointer' : '' }
-		const click = (e) => { if (!pageRef.current.open && !blocked(e.target) && onCrystal(e.clientX, e.clientY)) open() }
+		let down = null
+		const onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() } }
+		const onUp = (e) => {
+			const d = down; down = null
+			if (!d || e.button > 0 || pageRef.current.open || blocked(e.target)) return
+			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 700) return
+			if (onCrystal(e.clientX, e.clientY)) open()
+		}
 		window.addEventListener('pointermove', move)
-		window.addEventListener('click', click)
+		window.addEventListener('pointerdown', onDown)
+		window.addEventListener('pointerup', onUp)
 		return () => {
 			window.removeEventListener('pointermove', move)
-			window.removeEventListener('click', click)
+			window.removeEventListener('pointerdown', onDown)
+			window.removeEventListener('pointerup', onUp)
 			document.body.style.cursor = ''
 		}
 	}, [open])
