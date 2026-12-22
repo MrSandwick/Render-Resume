@@ -235,7 +235,7 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 	return (
 		<>
 			<SiteNav links={links} cta={{ label: 'Say hello', onClick: () => goTo(at('contact')) }} onHome={() => goTo(0)} />
-			<div className="pointer-events-none fixed bottom-5 left-[10.25rem] right-6 z-20 flex items-center justify-between text-[12px] transition-opacity duration-500 md:left-[11.25rem] md:right-10" style={{ color: PAL.muted, opacity: zoomed ? 0 : 1 }}>
+			<div className="pointer-events-none fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-[10.25rem] right-6 z-20 flex items-center justify-between text-[12px] transition-opacity duration-500 md:left-[11.25rem] md:right-10" style={{ color: PAL.muted, opacity: zoomed ? 0 : 1 }}>
 				<span className="max-w-[70%] truncate">{pad(cur + 1)} / {pad(scenes.length)} · {curScene.label}</span>
 				<span className="hidden md:block">{cur < last ? 'Scroll' : 'Thanks for stopping by'}</span>
 			</div>

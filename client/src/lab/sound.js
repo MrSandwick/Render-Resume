@@ -42,6 +42,7 @@ function build() {
 	// phones: a larger audio buffer, so a heavy animation frame cannot starve the sound into crackles (adds a few
 	// hundredths of a second of delay, which ambient sound does not mind)
 	ctx = new AC(PHONE ? { latencyHint: 'playback' } : undefined)
+	ctx.onstatechange = () => listeners.forEach((fn) => fn()) // the switch shows whether sound is really playing
 	const comp = ctx.createDynamicsCompressor()
 	comp.connect(ctx.destination)
 	master = gain(0, comp)
@@ -127,7 +128,8 @@ const ready = () => on && ctx?.state === 'running'
 const fxReady = () => ready() && !quiet
 
 export const sound = {
-	isOn: () => on,
+	isOn: () => on, // the visitor's choice
+	playing: () => ready(), // whether sound is actually coming out (needs that choice and a first tap or key press)
 	subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
 	unlock: start,
 	toggle() {
