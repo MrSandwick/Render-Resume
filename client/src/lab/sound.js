@@ -2,6 +2,8 @@
 // Music: an unbroken line of soft plucked notes wandering through four warm chords. Nothing is held, so there is no hum
 // underneath. Effects: touch (cursor brushing the particles), click, hover tick, whoosh (camera moves), chime (next project), key (typing), send (message fired off).
 // Browsers only allow audio after a user gesture, so it starts on the first click, tap or key press, if sound is on.
+import { PHONE } from './device.js'
+
 const KEY = 'rr-sound'
 const LEVEL = 0.8
 const listeners = new Set()
@@ -37,11 +39,13 @@ const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) 
 function build() {
 	const AC = window.AudioContext || window.webkitAudioContext
 	if (!AC) return false
-	ctx = new AC()
+	// phones: a larger audio buffer, so a heavy animation frame cannot starve the sound into crackles (adds a few
+	// hundredths of a second of delay, which ambient sound does not mind)
+	ctx = new AC(PHONE ? { latencyHint: 'playback' } : undefined)
 	const comp = ctx.createDynamicsCompressor()
 	comp.connect(ctx.destination)
 	master = gain(0, comp)
-	const verb = reverb(2.4)
+	const verb = reverb(PHONE ? 1.6 : 2.4) // a shorter echo is much less work for a phone
 	verb.connect(gain(0.4, master))
 
 	// music through a low-pass that takes the edge off each note

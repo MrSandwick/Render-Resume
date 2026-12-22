@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { COUNT } from './shapes.js'
 import { sound } from './sound.js'
+import { PHONE } from './device.js'
 
 const MODE_ID = { repel: 0, igloo: 1, water: 2, magnet: 3, swirl: 4, sand: 5 }
 const FLOOR_Y = -3.2
@@ -31,6 +32,11 @@ const ZOOM_REST = 1.75
 const REST_S = 2.6 // seconds the glide takes
 const WIGGLE = 0.2 // radians: how far the object swings each way on an open page
 const DUST = 11 // one particle in this many leaves the surface
+// phones move every second particle (shapes are random samples, so any even share keeps their proportions), drawn a
+// little larger so the forms stay full: half the work for a small processor that also has to keep the music going
+const STEP = PHONE ? 2 : 1
+const N = COUNT / STEP
+const DOT = PHONE ? 1.3 : 1
 
 // optional: onFrame(dt) runs before the physics (scenes can move their targets), fade[i] blends a particle into the
 // fog colour (0..1), camRef { y, zoom, anchor } shifts and zooms the view for scene animations
@@ -52,16 +58,23 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 			const r = real.current
 			const x = (e.clientX / window.innerWidth) * 2 - 1, y = -((e.clientY / window.innerHeight) * 2 - 1)
 			// only real movement over the scene counts, not a press landing somewhere new or a cursor on the menu
-			if (r.seen && e.type === 'pointermove' && !e.target.closest?.('.mnav,[role=dialog]')) r.moved += Math.hypot((x - r.x) * window.innerWidth, (y - r.y) * window.innerHeight) / 2
+			// a finger dragging is usually a scroll, so only a mouse or pen makes the touch sound
+			if (r.seen && e.type === 'pointermove' && e.pointerType !== 'touch' && !e.target.closest?.('.mnav,[role=dialog]')) r.moved += Math.hypot((x - r.x) * window.innerWidth, (y - r.y) * window.innerHeight) / 2
 			r.x = x; r.y = y; r.seen = true
 		}
 		const leave = () => { real.current.seen = false } // cursor left the window: let the particles rest
+		// a lifted finger is gone, not resting there: otherwise the particles stay pushed aside where the last tap landed
+		const lift = (e) => { if (e.pointerType === 'touch') real.current.seen = false }
 		window.addEventListener('pointermove', move, { passive: true })
 		window.addEventListener('pointerdown', move, { passive: true })
+		window.addEventListener('pointerup', lift, { passive: true })
+		window.addEventListener('pointercancel', lift, { passive: true }) // the browser took the gesture over as a scroll
 		document.documentElement.addEventListener('pointerleave', leave)
 		return () => {
 			window.removeEventListener('pointermove', move)
 			window.removeEventListener('pointerdown', move)
+			window.removeEventListener('pointerup', lift)
+			window.removeEventListener('pointercancel', lift)
 			document.documentElement.removeEventListener('pointerleave', leave)
 		}
 	}, [])
@@ -72,11 +85,11 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	const page = useRef({ turn: 0, leanX: 0, leanY: 0 }) // the open page's own rotation
 	const hot = useMemo(() => new THREE.Color(), [])
 
-	const { positions, velocities, colors } = useMemo(() => ({
-		positions: new Float32Array(shapes.mark),
-		velocities: new Float32Array(COUNT * 3),
-		colors: new Float32Array(COUNT * 3),
-	}), [shapes])
+	const { positions, velocities, colors } = useMemo(() => {
+		const positions = new Float32Array(N * 3) // slot n holds particle n * STEP
+		for (let n = 0; n < N; n++) for (let c = 0; c < 3; c++) positions[n * 3 + c] = shapes.mark[n * STEP * 3 + c]
+		return { positions, velocities: new Float32Array(N * 3), colors: new Float32Array(N * 3) }
+	}, [shapes])
 
 	useEffect(() => () => dot.dispose(), [dot])
 
@@ -131,7 +144,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		}
 		const sl = fo ? fo.restP * fo.restP * (3 - 2 * fo.restP) : 0
 		const zoom = 1 + (ZOOM + (ZOOM_REST - ZOOM) * sl - 1) * fz
-		mat.current.size = fx.size * dot * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
+		mat.current.size = fx.size * dot * DOT * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
 
 		const cam = camRef?.current
 		const fit = vfit * scale * zoom * (1 + (cam?.zoom || 0))
@@ -183,11 +196,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const fogC = fog.current.value, fr = fogC.r, fgc = fogC.g, fb = fogC.b
 
 		let touched = 0 // visible particles under the cursor
-		for (let i = 0; i < COUNT; i++) {
-			const k = i * 3
-			let tx = A[k] + (B[k] - A[k]) * mix
-			let ty = A[k + 1] + (B[k + 1] - A[k + 1]) * mix
-			let tz = A[k + 2] + (B[k + 2] - A[k + 2]) * mix
+		for (let n = 0; n < N; n++) {
+			const i = n * STEP // the particle's number in the shapes (and in fade)
+			const k = n * 3, q = i * 3 // k: its slot in this system's buffers, q: in the shapes
+			let tx = A[q] + (B[q] - A[q]) * mix
+			let ty = A[q + 1] + (B[q + 1] - A[q + 1]) * mix
+			let tz = A[q + 2] + (B[q + 2] - A[q + 2]) * mix
 			// mid-morph swirl: targets twist around the vertical axis and scatter, so one shape dissolves into the next
 			if (scatter > 0.001) {
 				const ph = i * 0.7548, ang = scatter * (0.5 + 0.35 * ty)
@@ -261,7 +275,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				vx = vx0 + side * cosY; vz += side * sinY
 			}
 
-			if (fx.gravity) vy -= fx.gravity * dt * Math.min(1, energy[i] * 3)
+			if (fx.gravity) vy -= fx.gravity * dt * Math.min(1, energy[n] * 3)
 
 			vx *= damp; vy *= damp; vz *= damp
 			x += vx * dt; y += vy * dt; z += vz * dt
@@ -271,10 +285,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 
 			// glow: displaced/fast particles flash toward the hot colour, then cool off
 			const sp = Math.sqrt(vx * vx + vy * vy + vz * vz)
-			let e = energy[i] * decay
+			let e = energy[n] * decay
 			const te = Math.min(1, sp * gain)
 			if (te > e) e = te
-			energy[i] = e
+			energy[n] = e
 			colors[k] = baseCol[k] + (hr - baseCol[k]) * e
 			colors[k + 1] = baseCol[k + 1] + (hg - baseCol[k + 1]) * e
 			colors[k + 2] = baseCol[k + 2] + (hb - baseCol[k + 2]) * e
@@ -288,6 +302,7 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// moving through particles makes a sound: louder with more of them and a faster hand; a still cursor is silent
 		const speed = pointer.moved / Math.max(realDt, 1e-3) // pixels a second
 		pointer.moved = 0
+		touched *= STEP // as if every particle were moving
 		if (touched > 15 && speed > 40) sound.touch(Math.min(1, touched / 500) * 0.5 + Math.min(1, speed / 1600) * 0.5, (pointer.y + 1) / 2, pointer.x)
 		const g = pts.current.geometry.attributes
 		g.position.needsUpdate = true

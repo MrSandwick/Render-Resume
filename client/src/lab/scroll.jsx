@@ -23,8 +23,12 @@ import { WINDOW, createStage, featuredFirst, keyOf, morphTo, stepStage, weightOf
 import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, EMBLEM, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
+import { PHONE } from './device.js'
 
-const goTo = (i, behavior = 'smooth') => window.scrollTo({ top: i * window.innerHeight, behavior })
+// One scene per page of scroll. A page is the height of a .snap-page block (the small viewport height on phones), not
+// innerHeight: that changes whenever a phone's address bar slides in or out, which moved scenes under a still finger.
+const pageH = () => document.querySelector('.snap-page')?.offsetHeight || window.innerHeight
+const goTo = (i, behavior = 'smooth') => window.scrollTo({ top: i * pageH(), behavior })
 const CYCLE = 5.5 // seconds each project crystal shows in the Work window
 
 export default function Site() {
@@ -58,7 +62,7 @@ export default function Site() {
 
 	const ids = list.map((p) => p.id).join()
 	const canvas = useMemo(() => (
-		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={[1, 2]} className="!absolute inset-0">
+		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={PHONE ? [1, 1.5] : [1, 2]} className="!absolute inset-0">
 			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={st.mix} paramsRef={st.params} fxRef={fxRef} focusRef={{ current: st.focus }} onFrame={onFrame} fade={fade} camRef={{ current: st.cam }}>
 				{list.map((p) => (
 					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} />
@@ -96,15 +100,18 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 	const listRef = useRef(list)
 	listRef.current = list
 	const last = scenes.length - 1
-	const posRef = useRef(0)
-	const [pos, setPos] = useState(0) // scroll position in scene units
+	const posRef = useRef(0) // scroll position in scene units, smoothed
+	const [cur, setCur] = useState(0) // the scene on screen: React only re-renders when it changes, not every frame
 	const [zoomed, setZoomed] = useState(false) // flying through the Work window
 	const zoomedRef = useRef(false)
 	const timer = useRef(0)
 
 	useEffect(() => {
-		document.documentElement.style.scrollbarWidth = 'none'
-		return () => { document.documentElement.style.scrollbarWidth = '' }
+		const html = document.documentElement.style
+		html.scrollbarWidth = 'none'
+		// phones stop on exactly one scene per swipe; a mouse wheel or trackpad keeps scrolling freely
+		if (PHONE) html.scrollSnapType = 'y mandatory'
+		return () => { html.scrollbarWidth = ''; html.scrollSnapType = '' }
 	}, [])
 
 	// Scroll picks the current scene (the nearest one); the object then morphs there on a timer and always finishes.
@@ -112,13 +119,16 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 	useEffect(() => {
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 		let raf = 0, prev = performance.now(), shown = -1, cycle = 0
-		let s = window.scrollY / window.innerHeight
+		let page = pageH()
+		const onResize = () => { page = pageH() } // read once per resize, not every frame
+		window.addEventListener('resize', onResize)
+		let s = window.scrollY / page
 		const tick = (now) => {
 			const dt = Math.min(0.05, (now - prev) / 1000)
 			prev = now
 			const sc = scenesRef.current
 			const max = sc.length - 1
-			const target = Math.min(max, Math.max(0, window.scrollY / window.innerHeight))
+			const target = Math.min(max, Math.max(0, window.scrollY / page))
 			s = reduce ? target : s + (target - s) * (1 - Math.exp(-dt * 6))
 			if (Math.abs(target - s) < 0.0004) s = target
 			posRef.current = s
@@ -136,11 +146,12 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 					morphTo(st, scene.shape, scene.preset)
 				}
 			}
-			if (Math.abs(s - shown) > 0.001) { shown = s; setPos(s) }
+			const c = Math.min(max, Math.max(0, Math.round(s)))
+			if (c !== shown) { shown = c; setCur(c) }
 			raf = requestAnimationFrame(tick)
 		}
 		raf = requestAnimationFrame(tick)
-		return () => cancelAnimationFrame(raf)
+		return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize) }
 	}, [st])
 
 	// links from other pages arrive as #scene-id: jump straight there once the scenes exist
@@ -205,8 +216,7 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 		}
 	}, [st])
 
-	const cur = Math.round(pos)
-	const curScene = scenes[cur]
+	const curScene = scenes[Math.min(cur, last)]
 	const heard = useRef(cur) // a soft whoosh as the object morphs to another scene
 	useEffect(() => {
 		if (heard.current !== cur) sound.whoosh(0.45, cur > heard.current ? 'in' : 'out')
@@ -243,8 +253,8 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 				})}
 			</div>
 
-			{/* scroll space */}
-			<div style={{ height: `${scenes.length * 100}vh`, width: '100%' }} />
+			{/* scroll space: one page per scene, each a snap point on phones */}
+			{scenes.map((sc) => <div key={sc.id} className="snap-page" aria-hidden="true" />)}
 		</>
 	)
 }
