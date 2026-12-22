@@ -144,56 +144,15 @@ export function AppWindow({ stage, list }) {
 
 	const y0 = -h2 - TOP, y1 = h2 + BOTTOM // the card's top and bottom
 	const hole = (inset) => rrect(HW - inset, -h2 + inset, h2 - inset, 16 - inset * 0.4)
+	const back = (dx, dy, rot, fill) => (
+		<g transform={`translate(${dx} ${dy}) rotate(${rot})`} filter="url(#aw-card)">
+			<path d={rrect(CW, y0, y1, 24)} fill={fill} />
+			<path d={`M${-CW} ${-h2 - 14}H${CW}`} stroke={PAL.ink} strokeWidth="1.5" opacity="0.18" />
+		</g>
+	)
 	const n = list.length
 	const p = n ? list[((car % n) + n) % n] : null
-	const num = String(((car % Math.max(1, n)) + Math.max(1, n)) % Math.max(1, n) + 1).padStart(2, '0')
-	const total = String(n).padStart(2, '0')
-	const skills = (p?.skills || []).slice(0, 3).join(' · ')
-	const name = p ? shortTitle(p.title) : ''
 	const fs = portrait ? 30 : 24
-	const V = new URLSearchParams(window.location.search).get('win') || '1'
-	const small = { fontFamily: SANS, fontSize: portrait ? 24 : 18, fill: PAL.muted }
-	const ink = { fill: PAL.ink }
-
-	let chrome
-	if (V === '2') {
-		// flat terminal: square corners, ink outline, no window buttons
-		chrome = (
-			<>
-				<path d={`M${-CW} ${y0}H${CW}V${y1}H${-CW}Z${hole(0)}`} fillRule="evenodd" fill="#f4efe3" stroke={PAL.ink} strokeWidth="3" filter="url(#aw-card)" />
-				<path d={`M${-HW} ${-h2}H${HW}V${h2}H${-HW}Z`} fill="none" stroke={PAL.ink} strokeWidth="3" />
-				<path d={`M${-CW} ${-h2 - 14}H${CW}`} stroke={PAL.ink} strokeWidth="3" />
-				<text x={-CW + 30} y={y0 + 52} style={{ fontFamily: MONO, fontSize: portrait ? 28 : 24, fill: PAL.ink }}>projects/</text>
-				<text x={CW - 30} y={y0 + 52} textAnchor="end" style={{ fontFamily: MONO, fontSize: portrait ? 28 : 24, fill: PAL.accent }}>{num} of {total}</text>
-				<Prompt project={p} y={h2 + BOTTOM * 0.6} size={fs} />
-				{!portrait && <text x={CW - 30} y={h2 + BOTTOM * 0.6} textAnchor="end" style={{ fontFamily: MONO, fontSize: 20, fill: PAL.muted }}>[ click to open ]</text>}
-			</>
-		)
-	} else if (V === '3') {
-		// museum label: card with a caption plate, number, title, skills and an arrow
-		chrome = (
-			<>
-				<path d={rrect(CW, y0, y1, 12) + hole(0)} fillRule="evenodd" fill="#f7f2e8" filter="url(#aw-card)" />
-				<text x={-CW + 34} y={y0 + 52} style={{ fontFamily: SANS, fontSize: portrait ? 24 : 19, letterSpacing: '0.12em', fill: PAL.muted }}>SELECTED WORK</text>
-				<text x={CW - 34} y={y0 + 52} textAnchor="end" style={{ fontFamily: SANS, fontSize: portrait ? 24 : 19, letterSpacing: '0.12em', fill: PAL.muted }}>{num} / {total}</text>
-				<text x={-CW + 34} y={h2 + BOTTOM * 0.82} style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: portrait ? 64 : 54, fill: PAL.accent }}>{num}</text>
-				<text x={-CW + 34 + (portrait ? 110 : 96)} y={h2 + BOTTOM * 0.62} style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: portrait ? 40 : 34, ...ink }}>{name}</text>
-				<text x={-CW + 34 + (portrait ? 110 : 96)} y={h2 + BOTTOM * 0.62 + (portrait ? 36 : 30)} style={small}>{skills}</text>
-				<text x={CW - 34} y={h2 + BOTTOM * 0.78} textAnchor="end" style={{ fontFamily: SANS, fontSize: portrait ? 36 : 30, fill: PAL.accent }}>→</text>
-			</>
-		)
-	} else {
-		// picture frame: one terracotta rim, a title plate underneath
-		chrome = (
-			<>
-				<path d={rrect(CW, y0, y1, 20) + hole(0)} fillRule="evenodd" fill="#f7f2e8" filter="url(#aw-card)" />
-				<text x="0" y={y0 + 52} textAnchor="middle" style={{ fontFamily: SANS, fontSize: portrait ? 24 : 19, letterSpacing: '0.12em', fill: PAL.muted }}>{num} / {total}</text>
-				<text x="0" y={h2 + BOTTOM * 0.62} textAnchor="middle" style={{ fontFamily: '"Fraunces", Georgia, serif', fontSize: portrait ? 44 : 38, ...ink }}>{name}</text>
-				<text x="0" y={h2 + BOTTOM * 0.62 + (portrait ? 38 : 32)} textAnchor="middle" style={small}>{skills}</text>
-			</>
-		)
-	}
-	const band = V === '1' ? '#c45a35' : V === '2' ? '#22251e' : '#e7dbc4'
 
 	return (
 		<div ref={root} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0" style={{ transformOrigin: '0 0', visibility: 'hidden' }}>
@@ -203,9 +162,22 @@ export function AppWindow({ stage, list }) {
 						<feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#4a3420" floodOpacity="0.26" />
 					</filter>
 				</defs>
+				{/* other windows stacked behind */}
+				{back(64, -20, 2.2, '#d8c6a6')}
+				{back(32, -10, 1.1, '#e6d9c1')}
+				{/* the recess: terracotta and sand rims inside the front card's opening */}
+				<path d={rrect(CW - 4, y0 + 4, y1 - 4, 22) + hole(20)} fillRule="evenodd" fill="#c45a35" />
+				<path d={rrect(CW - 4, y0 + 4, y1 - 4, 22) + hole(10)} fillRule="evenodd" fill="#e7dbc4" filter="url(#aw-card)" />
 				<Scene hh={hh} id="aw" />
-				<path d={rrect(HW, -h2, h2, 16) + hole(22)} fillRule="evenodd" fill={band} />
-				{chrome}
+				{/* the front card: title bar, opening, prompt bar */}
+				<path d={rrect(CW, y0, y1, 24) + hole(0)} fillRule="evenodd" fill="#f7f2e8" filter="url(#aw-card)" />
+				<path d={`M${-CW + 18} ${-h2 - 14}H${CW - 18}`} stroke={PAL.ink} strokeWidth="1.5" opacity="0.15" />
+				{[['#c45a35', 0], ['#dcae5a', 1], ['#7f9a6e', 2]].map(([c, k]) => (
+					<circle key={c} cx={-CW + 46 + k * 34} cy={y0 + 38} r="10" fill={c} filter="url(#aw-card)" />
+				))}
+				<text x="0" y={y0 + 46} textAnchor="middle" style={{ fontFamily: MONO, fontSize: portrait ? 26 : 22, fill: PAL.muted }}>~/work — projects</text>
+				{!portrait && <text x={CW - 30} y={y0 + 46} textAnchor="end" style={{ fontFamily: SANS, fontSize: 18, fill: PAL.muted, opacity: 0.8 }}>{n} items</text>}
+				<Prompt project={p} y={h2 + BOTTOM * 0.58} size={fs} />
 			</svg>
 		</div>
 	)
