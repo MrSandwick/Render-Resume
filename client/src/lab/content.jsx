@@ -82,7 +82,7 @@ export function AboutPanel() {
 // laid out like the intro: centred copy on top, the window (drawn on the canvas) below it
 export function WorkPanel({ count }) {
 	return (
-		<div className="absolute inset-x-6 top-[13%] text-center md:top-[11%]">
+		<div className="absolute inset-x-6 top-[10%] text-center md:top-[8.5%]">
 			<Label>(02) — Work</Label>
 			<Rv as="h2" i={1} className="mt-3 text-[36px] leading-[1.04] md:text-[64px]" style={serif}>
 				Built across <Accent>the stack.</Accent>

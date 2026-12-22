@@ -65,7 +65,7 @@ export function workLayout(vw, vh) {
 	const portrait = vh > vw
 	const hh = portrait ? WINDOW.hhPort : WINDOW.hhLand
 	const cardH = hh + WINDOW.top + WINDOW.bottom
-	const top = vh * (portrait ? 0.39 : 0.34), bottom = vh * (portrait ? 0.955 : 0.955)
+	const top = vh * (portrait ? 0.36 : 0.31), bottom = vh * (portrait ? 0.925 : 0.925)
 	const P = Math.min((bottom - top) / cardH, (vw * (portrait ? 0.92 : 0.6)) / (WINDOW.card * 2)) // px per SVG unit
 	const cardTop = top + (bottom - top - cardH * P) / 2
 	const cx = vw / 2, cy = cardTop + (WINDOW.top + hh / 2) * P
