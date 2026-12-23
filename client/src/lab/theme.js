@@ -129,10 +129,22 @@ export const CSS = `
 .snap-page { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
 /* phones: the paper hazes hold still (blurred layers moving every frame are costly on a small graphics chip) */
 @media (pointer: coarse) { .haze { animation: none !important; } }
+/* contact form: a hairline under each field; a problem turns it terracotta, gives the field a small shake and puts a
+   short hint at the end of the label's line */
+.ffield .fline { border-bottom: 1px solid rgba(34,37,30,.2); transition: border-color .3s; }
+.ffield[data-bad='true'] .fline { border-bottom-color: #b8431f; }
+.ffield[data-bad='true'] .fline { animation: fnudge .42s cubic-bezier(.36,.07,.19,.97); }
+.fhint { color: #b8431f; white-space: nowrap; animation: fhint .45s cubic-bezier(.2,.8,.2,1) both; }
+.fstatus:not(:empty) { animation: fhint .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fhint { from { opacity: 0; transform: translateX(8px) } to { opacity: 1; transform: none } }
+@keyframes fnudge { 20% { transform: translateX(-5px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-2px) } 80% { transform: translateX(1px) } }
+@media (prefers-reduced-motion: reduce) { .ffield .fline, .fhint, .fstatus { animation: none !important } }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }
-:is(button, a, input, textarea):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
+:is(button, a):focus-visible { outline: 2px solid #b8431f; outline-offset: 3px; border-radius: 4px; }
+/* text fields: the blinking cursor already shows which one is active (browsers ring them even after a click) */
+:is(input, textarea):focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .btn-pill, .btn-pill::before, .btn-arrow i, .ulink, .ulink .ext, .nlink::after, .tag, .prow .ptitle, .prow .parrow, .mwipe, .mnav, .mrow, .mrow::before, .mt, .mnote, .ma, .ma path, .mdot, .mfade, .mbtn, .mbtn .bars i, .mbtn .lbl span { transition: none !important; } }
 `
 // paper grain: inline SVG noise, no external asset
