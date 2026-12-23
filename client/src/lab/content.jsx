@@ -92,7 +92,7 @@ export function WorkPanel({ count, failed, retry }) {
 			</Rv>
 			<Rv as="p" i={2} className={`mx-auto mt-3 max-w-md ${body}`} style={{ color: PAL.muted }}>{PROFILE.areas.join(' · ')}</Rv>
 			<Rv as="p" i={3} className="mt-4 text-[13px]" style={{ color: PAL.accent, fontFamily: '"Cascadia Mono", Consolas, ui-monospace, monospace' }}>
-					{count ? `↓ ${PHONE ? 'tap' : 'click'} the window to open ${count === 1 ? 'the project' : `all ${count} projects`}` : failed ? 'Projects could not load. ' : 'Projects are loading…'}
+					{count ? `↓ ${PHONE ? 'tap the crystal' : 'click the window'} to open ${count === 1 ? 'the project' : `all ${count} projects`}` : failed ? 'Projects could not load. ' : 'Projects are loading…'}
 					{!count && failed && <button onClick={retry} className="ulink pointer-events-auto" style={{ ...RESET, color: PAL.accent, font: 'inherit' }}>Try again</button>}
 				</Rv>
 		</div>
