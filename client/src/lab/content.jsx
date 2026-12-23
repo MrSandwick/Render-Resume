@@ -99,17 +99,49 @@ export function WorkPanel({ count, failed, retry }) {
 	)
 }
 
-const input = 'mt-1 w-full border-0 bg-transparent px-0 py-2 text-[15px] outline-none transition-colors'
+// 16px on phones: a smaller field makes iPhones zoom the whole page in when it is tapped
+const input = 'block w-full border-0 bg-transparent px-0 py-1.5 text-[16px] outline-none md:py-2 md:text-[15px]'
 
 export function ContactPanel() {
 	const [form, setForm] = useState({ name: '', email: '', message: '', company: '' })
 	const [state, setState] = useState('idle') // idle | sending | sent | error
 	const [err, setErr] = useState('')
-	const set = (k) => (e) => { SIGNAL.boost = 1; sound.key(); setForm((f) => ({ ...f, [k]: e.target.value })) } // typing pulses the tower
-	const inputStyle = { color: PAL.ink, borderBottom: `1px solid ${PAL.line}`, fontFamily: SANS }
+	const [bad, setBad] = useState({}) // field -> message, our own styled hints instead of the browser bubbles
+	const set = (k) => (e) => {
+		SIGNAL.boost = 1; sound.key() // typing pulses the tower
+		setForm((f) => ({ ...f, [k]: e.target.value }))
+		if (bad[k]) setBad((b) => ({ ...b, [k]: '' }))
+		if (state === 'sent' || state === 'error') setState('idle')
+	}
+	const inputStyle = { color: PAL.ink, fontFamily: SANS }
+	// a wrong field shows only its terracotta underline and a shake; the reason is read out to screen readers only
+	const check = () => {
+		const b = {}
+		const email = form.email.trim(), msg = form.message.trim()
+		if (!email) b.email = 'Needed to reply'
+		else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) b.email = 'Check the address'
+		if (!msg) b.message = 'Say a little something'
+		else if (msg.length < 10) b.message = `${10 - msg.length} more character${10 - msg.length === 1 ? '' : 's'}`
+		return b
+	}
+	const field = (k, label, control, optional = false) => (
+		<label className="ffield block" data-bad={!!bad[k]}>
+			<span className="flex items-baseline justify-between gap-3 text-[12px] font-medium">
+				<span style={{ color: PAL.muted }}>
+					{label}
+					{optional && <span className="font-normal" style={{ opacity: 0.6 }}> · optional</span>}
+				</span>
+				{bad[k] && <span id={`${k}-hint`} role="alert" className="sr-only">{bad[k]}</span>}
+			</span>
+			<span className="fline relative block">{control}</span>
+		</label>
+	)
 
 	const submit = async (e) => {
 		e.preventDefault()
+		const b = check()
+		setBad(b)
+		if (Object.keys(b).length) { e.currentTarget.querySelector(`[name="${Object.keys(b)[0]}"]`)?.focus(); return }
 		setState('sending'); setErr('')
 		try {
 			await sendContact(form)
@@ -143,23 +175,20 @@ export function ContactPanel() {
 			{/* right: the form */}
 			<div className="absolute bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-6 right-6 md:bottom-auto md:left-auto md:right-[max(5%,calc(30%-11rem))] md:top-1/2 md:w-[22rem] md:-translate-y-1/2">
 				<Haze />
-				<Rv as="form" i={3} onSubmit={submit} className="space-y-2 md:space-y-3">
-					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Name
-						<input className={input} style={inputStyle} value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />
-					</label>
-					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Email
-						<input className={input} style={inputStyle} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />
-					</label>
-					<label className="block text-[12px] font-medium" style={{ color: PAL.muted }}>Message
-						<textarea className={`${input} min-h-14 resize-none md:min-h-24`} style={inputStyle} rows={2} required minLength={10} maxLength={5000} value={form.message} onChange={set('message')} />
-					</label>
+				<Rv as="form" i={3} onSubmit={submit} noValidate className="space-y-2.5 md:space-y-4">
+					{field('name', 'Name',
+						<input className={input} style={inputStyle} name="name" value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} placeholder="Your name" />, true)}
+					{field('email', 'Email',
+						<input className={input} style={inputStyle} name="email" type="email" inputMode="email" required aria-invalid={!!bad.email} aria-describedby={bad.email ? 'email-hint' : undefined} value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" />)}
+					{field('message', 'Message',
+						<textarea className={`${input} min-h-[2.75rem] resize-none md:min-h-24`} style={inputStyle} name="message" rows={2} required minLength={10} maxLength={5000} aria-invalid={!!bad.message} aria-describedby={bad.message ? 'message-hint' : undefined} value={form.message} onChange={set('message')} placeholder="A project, a role, or just hello" />)}
 					{/* honeypot, the API ignores submissions that fill it */}
 					<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
 						style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
 					<div className="flex flex-wrap items-center gap-4 pt-2">
 						<Pill type="submit" tone="accent" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</Pill>
-						<span role="status" className="text-[13px]" style={{ color: state === 'error' ? PAL.accent : PAL.muted }}>
-							{state === 'sent' && 'Thanks, message sent.'}
+						<span role="status" className="fstatus text-[13px]" key={state} style={{ color: state === 'error' ? PAL.accent : PAL.ink }}>
+							{state === 'sent' && <><span style={{ color: PAL.accent }}>✓</span> Sent. I will write back soon.</>}
 							{state === 'error' && err}
 						</span>
 					</div>

@@ -129,6 +129,16 @@ export const CSS = `
 .snap-page { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
 /* phones: the paper hazes hold still (blurred layers moving every frame are costly on a small graphics chip) */
 @media (pointer: coarse) { .haze { animation: none !important; } }
+/* contact form: a hairline under each field; a problem turns it terracotta and gives the field a small shake */
+.ffield .fline { border-bottom: 1px solid rgba(34,37,30,.2); transition: border-color .3s; }
+.ffield[data-bad='true'] .fline { border-bottom-color: #b8431f; }
+.ffield[data-bad='true'] .fline { animation: fnudge .42s cubic-bezier(.36,.07,.19,.97); }
+.ffield input::placeholder, .ffield textarea::placeholder { color: rgba(34,37,30,.3); transition: color .3s; }
+.ffield :focus::placeholder { color: rgba(34,37,30,.18); }
+.fstatus:not(:empty) { animation: fhint .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fhint { from { opacity: 0; transform: translateX(8px) } to { opacity: 1; transform: none } }
+@keyframes fnudge { 20% { transform: translateX(-5px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-2px) } 80% { transform: translateX(1px) } }
+@media (prefers-reduced-motion: reduce) { .ffield .fline, .fstatus { animation: none !important } }
 /* Work window: the prompt's block cursor */
 @keyframes awblink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
 .aw-cursor { animation: awblink 1.05s steps(1) infinite; }
