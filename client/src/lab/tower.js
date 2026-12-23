@@ -89,7 +89,8 @@ export function sampleTower(count) {
 // Returns step(dt, w): moves the ring targets inside `shape`, writes how far each ring particle fades into the paper
 // (scaled by w, how much the tower is on screen), and sets the camera offsets in `cam` for the send sequence. On a
 // portrait screen the tower is also shrunk and lifted into the gap between the headline and the form.
-export function towerAnimator(shape, fade, cam) {
+// live(i), if given, says whether shape particle i is drawn at all: the others are skipped (see quality.js)
+export function towerAnimator(shape, fade, cam, live = () => true) {
 	const { ringStart, ring } = shape
 	const nR = ring.length / STRIDE
 	let acc = 0, lastW = 0
@@ -102,6 +103,7 @@ export function towerAnimator(shape, fade, cam) {
 		acc += dt * 0.14 * (1 + 2.2 * b)
 		const p = SIGNAL.beam < 0 ? -1 : SIGNAL.beam / BEAM
 		for (let q = 0; q < nR; q++) {
+			if (!live(ringStart + q)) continue // not drawn at this quality level
 			const d = q * STRIDE
 			const ph = (acc + ring[d] / RINGS) % 1
 			const r = 0.4 + ph * 1.7 + ring[d + 3]

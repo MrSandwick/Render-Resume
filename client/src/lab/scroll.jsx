@@ -24,6 +24,8 @@ import { PAL, SANS, buildScenes, pad } from './scenes.js'
 import { CSS, EMBLEM, FX } from './theme.js'
 import { useProjects } from '../lib/useProjects.jsx'
 import { PHONE } from './device.js'
+import { QUALITY, isLive } from './quality.js'
+import { FrameDriver } from './driver.jsx'
 
 // One scene per page of scroll. A page is the height of a .snap-page block (the small viewport height on phones), not
 // innerHeight: that changes whenever a phone's address bar slides in or out, which moved scenes under a still finger.
@@ -52,7 +54,7 @@ export default function Site() {
 
 	// every frame: step the morph, then let the tower animate its rings while it is on screen
 	const fade = useMemo(() => new Float32Array(COUNT), [])
-	const towerStep = useMemo(() => towerAnimator(base.tower, fade, st.cam), [base, fade, st])
+	const towerStep = useMemo(() => towerAnimator(base.tower, fade, st.cam, isLive), [base, fade, st])
 	const onFrame = useCallback((dt) => {
 		stepStage(st, dt)
 		towerStep(dt, weightOf(st, 'tower'), window.innerHeight > window.innerWidth)
@@ -62,7 +64,10 @@ export default function Site() {
 
 	const ids = list.map((p) => p.id).join()
 	const canvas = useMemo(() => (
-		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} dpr={PHONE ? [1, 1.5] : [1, 2]} className="!absolute inset-0">
+		// frames come from FrameDriver, which can cap them at 30 a second; the pixel ratio comes from the quality level.
+		// Phones skip antialiasing: soft round dots do not need it, and it costs memory bandwidth on a small graphics chip
+		<Canvas camera={{ position: [0, 0, 9], fov: 45 }} frameloop="never" dpr={QUALITY.dpr} gl={{ antialias: !PHONE, powerPreference: 'high-performance' }} className="!absolute inset-0">
+			<FrameDriver />
 			<Particles shapes={base} shapeA={shapeA} shapeB={shapeB} mixRef={st.mix} paramsRef={st.params} fxRef={fxRef} focusRef={{ current: st.focus }} onFrame={onFrame} fade={fade} camRef={{ current: st.cam }}>
 				{list.map((p) => (
 					<Emblem key={p.id} text={initialsOf(p.title)} colors={EMBLEM} ease getW={() => weightOf(st, `p:${p.id}`)} />
