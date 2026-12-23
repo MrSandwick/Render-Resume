@@ -191,11 +191,14 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 
 	// the window is a click target: pointer cursor over it, click flies through
 	useEffect(() => {
-		const inWindow = (x, y) => {
+		const inWindow = (x, y, touch = false) => {
 			const cur = Math.round(posRef.current)
 			const L = st.lay
 			// clickable whenever the window is on screen: the same rounding that decides which scene shows
 			if (!L || scenesRef.current[cur]?.type !== 'work' || st.win.w < 0.3) return false
+			// a finger: only the middle of the content area, around the crystal. The window fills most of a phone screen,
+			// so taps across all of it caught fingers that only meant to scroll past.
+			if (touch) return Math.abs(x - L.cx) < WINDOW.hw * 0.5 * L.P && Math.abs(y - L.cy) < (L.hh / 2) * 0.55 * L.P
 			const m = 24 // forgiving margin around the card
 			return Math.abs(x - L.cx) < WINDOW.card * L.P + m && y > L.cy - (L.hh / 2 + WINDOW.top) * L.P - m && y < L.cy + (L.hh / 2 + WINDOW.bottom) * L.P + m
 		}
@@ -207,8 +210,9 @@ function HomeLayer({ st, list, loading, failed, retry }) {
 		const onUp = (e) => {
 			const d = down; down = null
 			if (!d || e.button > 0 || blocked(e.target)) return
-			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
-			if (inWindow(e.clientX, e.clientY)) flyRef.current()
+			const touch = e.pointerType === 'touch'
+			if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > (touch ? 8 : 14) || e.timeStamp - d.t > 1200) return // input times, so a busy page does not turn a quick tap into a long one
+			if (inWindow(e.clientX, e.clientY, touch)) flyRef.current()
 		}
 		window.addEventListener('pointermove', move)
 		window.addEventListener('pointerdown', onDown)
