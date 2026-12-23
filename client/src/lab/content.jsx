@@ -114,7 +114,7 @@ export function ContactPanel() {
 		if (state === 'sent' || state === 'error') setState('idle')
 	}
 	const inputStyle = { color: PAL.ink, fontFamily: SANS }
-	// a wrong field shows only its terracotta underline and a shake; the reason is read out to screen readers only
+	// a short hint on the label's own line (never a new line under the field, which pushed the form up on phones)
 	const check = () => {
 		const b = {}
 		const email = form.email.trim(), msg = form.message.trim()
@@ -131,7 +131,7 @@ export function ContactPanel() {
 					{label}
 					{optional && <span className="font-normal" style={{ opacity: 0.6 }}> · optional</span>}
 				</span>
-				{bad[k] && <span id={`${k}-hint`} role="alert" className="sr-only">{bad[k]}</span>}
+				{bad[k] && <span id={`${k}-hint`} role="alert" className="fhint font-normal">{bad[k]}</span>}
 			</span>
 			<span className="fline relative block">{control}</span>
 		</label>
@@ -177,11 +177,11 @@ export function ContactPanel() {
 				<Haze />
 				<Rv as="form" i={3} onSubmit={submit} noValidate className="space-y-2.5 md:space-y-4">
 					{field('name', 'Name',
-						<input className={input} style={inputStyle} name="name" value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} placeholder="Your name" />, true)}
+						<input className={input} style={inputStyle} name="name" value={form.name} onChange={set('name')} autoComplete="name" maxLength={100} />, true)}
 					{field('email', 'Email',
-						<input className={input} style={inputStyle} name="email" type="email" inputMode="email" required aria-invalid={!!bad.email} aria-describedby={bad.email ? 'email-hint' : undefined} value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" />)}
+						<input className={input} style={inputStyle} name="email" type="email" inputMode="email" required aria-invalid={!!bad.email} aria-describedby={bad.email ? 'email-hint' : undefined} value={form.email} onChange={set('email')} autoComplete="email" />)}
 					{field('message', 'Message',
-						<textarea className={`${input} min-h-[2.75rem] resize-none md:min-h-24`} style={inputStyle} name="message" rows={2} required minLength={10} maxLength={5000} aria-invalid={!!bad.message} aria-describedby={bad.message ? 'message-hint' : undefined} value={form.message} onChange={set('message')} placeholder="A project, a role, or just hello" />)}
+						<textarea className={`${input} min-h-[2.75rem] resize-none md:min-h-24`} style={inputStyle} name="message" rows={2} required minLength={10} maxLength={5000} aria-invalid={!!bad.message} aria-describedby={bad.message ? 'message-hint' : undefined} value={form.message} onChange={set('message')} />)}
 					{/* honeypot, the API ignores submissions that fill it */}
 					<input value={form.company} onChange={set('company')} tabIndex={-1} autoComplete="off" aria-hidden="true"
 						style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
