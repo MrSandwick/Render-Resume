@@ -4,8 +4,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { PHONE } from './device.js'
 
-const LAYERS = 16
+// phones draw fewer layers: each one is a large see-through plane, and on the projects page the camera is close up
+const LAYERS = PHONE ? 10 : 16
 const DEPTH = 0.42 // world units front to back
 const H = 2.3 // plane height in world units (canvas height)
 const MAX_OPACITY = 0.82 // seen through ice, never fully crisp
@@ -37,7 +39,9 @@ export function Emblem({ text, getW, colors, ease = false }) {
 		const k = i / (LAYERS - 1) // 0 back .. 1 front
 		const col = new THREE.Color(colors.back).lerp(new THREE.Color(colors.front), k * k)
 		return new THREE.MeshBasicMaterial({
-			map: tex, color: col, transparent: true, alphaTest: 0.04, depthWrite: true, side: THREE.DoubleSide, opacity: 0,
+			// forceSinglePass: a see-through double-sided material is otherwise drawn twice (back faces, then front) and
+			// three.js rebuilds its shader settings for each pass, every frame. A flat plane looks the same in one pass
+			map: tex, color: col, transparent: true, alphaTest: 0.04, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true, opacity: 0,
 		})
 	}), [tex, colors.back, colors.front])
 	// a blurred, faint veil just in front of the letters: frost between the viewer and the emblem

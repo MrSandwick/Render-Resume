@@ -52,8 +52,10 @@ function Prompt({ project, y, size, portrait }) {
 function Scene({ hh, id }) {
 	const h2 = hh / 2
 	const layers = useRef([])
-	// parallax: nearer paper layers move more with the pointer
+	// parallax: nearer paper layers move more with the pointer. Not on phones: a finger dragging is a scroll, and each
+	// step of the parallax repaints the whole window
 	useEffect(() => {
+		if (PHONE) return
 		let raf = 0, tx = 0, ty = 0, x = 0, y = 0, running = false
 		const tick = () => {
 			x += (tx - x) * 0.06; y += (ty - y) * 0.06
@@ -131,14 +133,17 @@ export function AppWindow({ stage, list }) {
 
 	useEffect(() => {
 		let raf = 0, lastP = 0, lastCar = stage.car, lastPortrait = portrait
+		// styles are written only when they change: a write every frame makes the browser recheck the page's styles
+		const last = {}
+		const put = (k, v) => { if (last[k] !== v) { last[k] = v; root.current.style[k] = v } }
 		const tick = () => {
-			const el = root.current, win = stage.win, L = stage.lay
+			const win = stage.win, L = stage.lay
 			if (stage.car !== lastCar) { lastCar = stage.car; setCar(lastCar) }
 			if (L && L.portrait !== lastPortrait) { lastPortrait = L.portrait; setPortrait(L.portrait); lastP = 0 }
-			if (!L || win.w < 0.004) el.style.visibility = 'hidden'
+			if (!L || win.w < 0.004) put('visibility', 'hidden')
 			else {
-				el.style.visibility = 'visible'
-					el.style.willChange = 'transform, opacity' // its own compositor layer: moves, scales and fades without repainting the SVG
+				put('visibility', 'visible')
+				put('willChange', 'transform, opacity') // its own compositor layer: moves, scales and fades without repainting the SVG
 				if (Math.abs(L.P - lastP) > 1e-5) {
 					lastP = L.P
 					const box = { width: `${vb.w * L.P}px`, height: `${vb.h * L.P}px`, left: `${vb.x * L.P}px`, top: `${vb.y * L.P}px` }
@@ -148,10 +153,10 @@ export function AppWindow({ stage, list }) {
 				// the content area follows the crystal as it rises to the carousel's spot, and swells until we are through
 				const f = smooth(0, 1, win.fly)
 				const vh = window.innerHeight, to = vh * (0.5 - PRESETS.carousel.offsetY / H_WORLD)
-				el.style.left = `${L.cx}px`
-				el.style.top = `${L.cy + (to - L.cy) * f}px`
-				el.style.transform = `translateY(${(1 - win.w) * 30}px) scale(${(0.95 + 0.05 * win.w) * (1 + 9 * f * f)})`
-				el.style.opacity = String(win.w * (1 - smooth(0.5, 0.92, win.fly)))
+				put('left', `${L.cx}px`)
+				put('top', `${(L.cy + (to - L.cy) * f).toFixed(1)}px`)
+				put('transform', `translateY(${((1 - win.w) * 30).toFixed(2)}px) scale(${((0.95 + 0.05 * win.w) * (1 + 9 * f * f)).toFixed(4)})`)
+				put('opacity', (win.w * (1 - smooth(0.5, 0.92, win.fly))).toFixed(3))
 			}
 			raf = requestAnimationFrame(tick)
 		}

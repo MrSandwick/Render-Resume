@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { COUNT } from './shapes.js'
 import { sound } from './sound.js'
-import { PHONE } from './device.js'
+import { PICK, QUALITY } from './quality.js'
 
 const MODE_ID = { repel: 0, igloo: 1, water: 2, magnet: 3, swirl: 4, sand: 5 }
 const FLOOR_Y = -3.2
@@ -32,11 +32,19 @@ const ZOOM_REST = 1.75
 const REST_S = 2.6 // seconds the glide takes
 const WIGGLE = 0.2 // radians: how far the object swings each way on an open page
 const DUST = 11 // one particle in this many leaves the surface
-// phones move every second particle (shapes are random samples, so any even share keeps their proportions), drawn a
-// little larger so the forms stay full: half the work for a small processor that also has to keep the music going
-const STEP = PHONE ? 2 : 1
-const N = COUNT / STEP
-const DOT = PHONE ? 1.3 : 1
+const N = COUNT
+// each particle's drift phases, as cos and sin: sin(t * a + phase) = sin(t * a) cos(phase) + cos(t * a) sin(phase), so
+// the frame needs six sines in all instead of three per particle
+const PHASE = (() => {
+	const ph = new Float32Array(N * 6)
+	for (let n = 0; n < N; n++) {
+		const i = PICK[n], o = n * 6
+		ph[o] = Math.cos(i * 1.3); ph[o + 1] = Math.sin(i * 1.3)
+		ph[o + 2] = Math.cos(i); ph[o + 3] = Math.sin(i)
+		ph[o + 4] = Math.cos(i * 0.7); ph[o + 5] = Math.sin(i * 0.7)
+	}
+	return ph
+})()
 
 // optional: onFrame(dt) runs before the physics (scenes can move their targets), fade[i] blends a particle into the
 // fog colour (0..1), camRef { y, zoom, anchor } shifts and zooms the view for scene animations
@@ -86,8 +94,8 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 	const hot = useMemo(() => new THREE.Color(), [])
 
 	const { positions, velocities, colors } = useMemo(() => {
-		const positions = new Float32Array(N * 3) // slot n holds particle n * STEP
-		for (let n = 0; n < N; n++) for (let c = 0; c < 3; c++) positions[n * 3 + c] = shapes.mark[n * STEP * 3 + c]
+		const positions = new Float32Array(N * 3) // slot n holds particle PICK[n]
+		for (let n = 0; n < N; n++) for (let c = 0; c < 3; c++) positions[n * 3 + c] = shapes.mark[PICK[n] * 3 + c]
 		return { positions, velocities: new Float32Array(N * 3), colors: new Float32Array(N * 3) }
 	}, [shapes])
 
@@ -144,7 +152,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		}
 		const sl = fo ? fo.restP * fo.restP * (3 - 2 * fo.restP) : 0
 		const zoom = 1 + (ZOOM + (ZOOM_REST - ZOOM) * sl - 1) * fz
-		mat.current.size = fx.size * dot * DOT * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
+		// fewer particles are drawn larger, so the forms stay full (half of them: 1.3 times the size)
+		const live = Math.min(N, QUALITY.live)
+		const grow = live < N ? (N / live) ** 0.38 : 1
+		mat.current.size = fx.size * dot * grow * vfit * (1 + (zoom - 1) * 0.4) // dots shrink with the scene on narrow screens
 
 		const cam = camRef?.current
 		const fit = vfit * scale * zoom * (1 + (cam?.zoom || 0))
@@ -195,9 +206,12 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		const gain = fx.glow * 0.22
 		const fogC = fog.current.value, fr = fogC.r, fgc = fogC.g, fb = fogC.b
 
+		const sx = Math.sin(t * 0.5), cx = Math.cos(t * 0.5), sy = Math.sin(t * 0.6), cy = Math.cos(t * 0.6)
+		const sz = Math.sin(t * 0.45), cz = Math.cos(t * 0.45)
+
 		let touched = 0 // visible particles under the cursor
-		for (let n = 0; n < N; n++) {
-			const i = n * STEP // the particle's number in the shapes (and in fade)
+		for (let n = 0; n < live; n++) {
+			const i = PICK[n] // the particle's number in the shapes (and in fade)
 			const k = n * 3, q = i * 3 // k: its slot in this system's buffers, q: in the shapes
 			let tx = A[q] + (B[q] - A[q]) * mix
 			let ty = A[q + 1] + (B[q + 1] - A[q + 1]) * mix
@@ -235,9 +249,10 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 				ty += Math.sin(d * fx.waveFreq - t * 4) * fx.waveAmp * env + Math.sin(tx * 0.9 + t * 1.3) * 0.05 * fx.waveAmp
 			}
 
-			vx += (tx + Math.sin(t * 0.5 + i * 1.3) * drift - x) * stiffness * dt
-			vy += (ty + Math.sin(t * 0.6 + i) * drift - y) * stiffness * dt
-			vz += (tz + Math.cos(t * 0.45 + i * 0.7) * drift - z) * stiffness * dt
+			const o = n * 6 // drift: sin(t * 0.5 + i * 1.3), sin(t * 0.6 + i), cos(t * 0.45 + i * 0.7)
+			vx += (tx + (sx * PHASE[o] + cx * PHASE[o + 1]) * drift - x) * stiffness * dt
+			vy += (ty + (sy * PHASE[o + 2] + cy * PHASE[o + 3]) * drift - y) * stiffness * dt
+			vz += (tz + (cz * PHASE[o + 4] - sz * PHASE[o + 5]) * drift - z) * stiffness * dt
 
 			if (near) {
 				if (!fade || fade[i] < 0.5) touched++
@@ -302,11 +317,13 @@ export function Particles({ shapes, shapeA, shapeB, mixRef, paramsRef, fxRef, fo
 		// moving through particles makes a sound: louder with more of them and a faster hand; a still cursor is silent
 		const speed = pointer.moved / Math.max(realDt, 1e-3) // pixels a second
 		pointer.moved = 0
-		touched *= STEP // as if every particle were moving
+		touched *= N / live // as if every particle were moving
 		if (touched > 15 && speed > 40) sound.touch(Math.min(1, touched / 500) * 0.5 + Math.min(1, speed / 1600) * 0.5, (pointer.y + 1) / 2, pointer.x)
-		const g = pts.current.geometry.attributes
-		g.position.needsUpdate = true
-		g.color.needsUpdate = true
+		const geo = pts.current.geometry, g = geo.attributes
+		geo.setDrawRange(0, live)
+		// upload only the slots in use
+		g.position.clearUpdateRanges(); g.position.addUpdateRange(0, live * 3); g.position.needsUpdate = true
+		g.color.clearUpdateRanges(); g.color.addUpdateRange(0, live * 3); g.color.needsUpdate = true
 	})
 
 	return (
